@@ -1,10 +1,10 @@
 name: ToolVisualsEmotes
 version: '${version}'
-main: ru.he3hauka.toolvisuals.relay.paper.ToolVisualsEmotesPlugin
+main: ru.he3hauka.toolvisuals.relay.paper.ToolVisualsPlugin
 api-version: '1.21'
 folia-supported: true
 author: He3HaukaX
-description: ToolVisuals server registration, rewards and game services.
+description: ToolVisuals client registration, rewards, placeholders and world context.
 softdepend: [PlaceholderAPI]
 libraries:
   - com.zaxxer:HikariCP:7.1.0

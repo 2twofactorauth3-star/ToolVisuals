@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.client.Minecraft;
 import ru.he3hauka.toolvisuals.client.ToolVisualsClient;
 import ru.he3hauka.toolvisuals.client.animation.PlaybackClient;
+import ru.he3hauka.toolvisuals.client.cloud.PublicCosmetics;
 import ru.he3hauka.toolvisuals.client.optimization.hud.PlayerRoster;
 import ru.he3hauka.toolvisuals.client.social.SocialClient;
 import ru.he3hauka.toolvisuals.client.social.presence.network.PresencePayload;
@@ -24,6 +25,8 @@ public final class ClientListClient {
     private static UUID server;
     private static long epoch,lastRequest=Long.MIN_VALUE;
     private static boolean subscribed;
+    private static long lastNearby = Long.MIN_VALUE;
+    private static Set<UUID> nearby = Set.of();
     private static Set<UUID> cachedPlayers;
     private static Map<UUID,String> cachedNames;
     private static UUID cachedSelf;
@@ -44,6 +47,7 @@ public final class ClientListClient {
 
     private static void reset(){
         connection=world=player=null;server=null;epoch=0;lastRequest=Long.MIN_VALUE;subscribed=false;
+        lastNearby=Long.MIN_VALUE;nearby=Set.of();
         REPLICA.scope(null,0);cachedPlayers=null;cachedNames=null;cachedSelf=null;entries=List.of();
     }
 
@@ -68,8 +72,10 @@ public final class ClientListClient {
         boolean enabled=wanted(client);
         if(!enabled){
             if(subscribed&&supported())ClientPlayNetworking.send(new PresencePayload.Request(PresenceWire.Subscription.OFF));
-            subscribed=false;lastRequest=Long.MIN_VALUE;REPLICA.scope(null,0);cachedPlayers=null;entries=List.of();return;
+            subscribed=false;lastRequest=Long.MIN_VALUE;lastNearby=Long.MIN_VALUE;nearby=Set.of();
+            REPLICA.scope(null,0);cachedPlayers=null;entries=List.of();return;
         }
+        if (source() != Source.SERVER) refreshNearby(client, now);
         REPLICA.scope(server,epoch);
         if(!supported()||!PlaybackClient.available())return;
         long interval=REPLICA.ready()?30_000_000_000L:2_000_000_000L;
@@ -79,11 +85,28 @@ public final class ClientListClient {
         }
     }
 
+    private static void refreshNearby(Minecraft client, long now) {
+        if (lastNearby != Long.MIN_VALUE && now - lastNearby < 1_000_000_000L) return;
+        lastNearby = now;
+        var players = new HashSet<>(SocialClient.badges());
+        if (PublicCosmetics.supported(client)) {
+            var listed = PlayerRoster.listedOnline(client);
+            for (var player : client.level.players()) {
+                UUID id = player.getUUID();
+                if (!listed.containsKey(id)) continue;
+                Boolean badge = PublicCosmetics.badge(client, id);
+                if (Boolean.TRUE.equals(badge)) players.add(id);
+                else if (Boolean.FALSE.equals(badge)) players.remove(id);
+            }
+        }
+        if (!players.equals(nearby)) nearby = Set.copyOf(players);
+    }
+
     public static List<PresenceRows.Entry> entries(){
         var client=Minecraft.getInstance();
         if(client.player==null||client.getConnection()==null)return List.of();
         scope(client);
-        var advertised=source()==Source.SERVER?REPLICA.players():SocialClient.badges();
+        var advertised=source()==Source.SERVER?REPLICA.players():nearby;
         var listed=PlayerRoster.listedOnline(client);
         boolean includeSelf=ToolVisualsClient.CONFIG.flag(CLIENT_LIST_SELF);UUID self=client.player.getUUID();
         if(cachedPlayers!=advertised||cachedNames!=listed||!Objects.equals(cachedSelf,self)||cachedIncludeSelf!=includeSelf){

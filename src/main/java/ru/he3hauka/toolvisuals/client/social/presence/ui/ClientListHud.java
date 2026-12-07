@@ -37,7 +37,7 @@ public final class ClientListHud {
         var shown=HudPlacement.samples()||rows.isEmpty()&&HudPlacement.preview()?PREVIEW:rows;
         var origin=ClientListClient.source();
         String title=origin!=ClientListClient.Source.SERVER&&!HudPlacement.samples()?"title_nearby":"title";
-        String empty=switch(origin){case NEARBY->"requires_plugin";case SYNCING->"syncing";case SERVER->"empty";};
+        String empty=origin==ClientListClient.Source.SYNCING?"syncing":"empty";
         PlayerListPanel.draw(graphics,palette,HudElement.CLIENTS,CLIENT_LIST_SCALE,shown,UiI18n.tr("toolvisuals.client_list."+title),
                 UiI18n.tr("toolvisuals.client_list."+empty),Integer.toString(shown.size()),
                 (int)ToolVisualsClient.CONFIG.value(CLIENT_LIST_NAME_LIMIT),"toolvisuals.client_list.more",UiPaint.Icon.RENDER);

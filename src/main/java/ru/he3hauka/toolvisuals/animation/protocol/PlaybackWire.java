@@ -8,9 +8,10 @@ import java.util.UUID;
 import ru.he3hauka.toolvisuals.animation.Emote;
 import ru.he3hauka.toolvisuals.animation.PairEmote;
 import ru.he3hauka.toolvisuals.animation.network.WireCatalog;
+import ru.he3hauka.toolvisuals.network.registration.ClientRegistrationWire;
 
 public final class PlaybackWire {
-    public static final String REQUEST_CHANNEL="toolvisuals:playback_request_v3", STATE_CHANNEL="toolvisuals:playback_state_v3", REPLY_CHANNEL="toolvisuals:playback_reply_v3";
+    public static final String REQUEST_CHANNEL=ClientRegistrationWire.REQUEST_CHANNEL, STATE_CHANNEL="toolvisuals:playback_state_v3", REPLY_CHANNEL=ClientRegistrationWire.REPLY_CHANNEL;
     public static final int MAX_REQUEST_BYTES=33, MAX_STATE_BYTES=110, MAX_REPLY_BYTES=121;
     public enum Operation {
         HELLO(0),START(1),STOP(2),STOP_PAIR(3);

@@ -11,7 +11,13 @@ dependencies {
     implementation project(':common')
 }
 
-tasks.named('jar') { from project(':common').sourceSets.main.output }
+def sharedClasses = file('bundled-classes.txt')
+tasks.named('jar') {
+    inputs.file(sharedClasses)
+    from(project(':common').sourceSets.main.output) {
+        include sharedClasses.readLines('UTF-8')
+    }
+}
 
 processResources {
     inputs.property 'version', project.version

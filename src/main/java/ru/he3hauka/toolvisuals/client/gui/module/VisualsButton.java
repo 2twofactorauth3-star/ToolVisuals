@@ -114,14 +114,15 @@ public class VisualsButton extends Button {
         }
         if (kind == Kind.OPTION) tx = x + 8;
         String label = UiPaint.fit(graphics, getMessage(), x + w - tx - reserve, labelScale);
-        float baseline = UiPaint.textBaseline(graphics, y, kind == Kind.MODULE ? 35 : height, labelScale);
+        int header = kind == Kind.MODULE ? Math.round(height * .56f) : height;
+        float baseline = UiPaint.textBaseline(graphics, y, header, labelScale);
         UiPaint.baseline(graphics, label, tx, baseline, labelScale, foreground, a);
         if (kind == Kind.MODULE) {
             UiPaint.baseline(graphics, UiPaint.fit(graphics, detail, w - 24, .8f), tx,
-                    UiPaint.textBaseline(graphics, y + 34, 24, .8f), .8f, palette.muted, a);
+                    UiPaint.textBaseline(graphics, y + header - 1, height - header - 3, .8f), .8f, palette.muted, a);
         }
         if ((kind == Kind.MODULE && selected != null) || kind == Kind.OPTION)
-            UiPaint.toggle(graphics, x + w - 39, y + ((kind == Kind.MODULE ? 35 : height) - 16) / 2f, on, palette, a);
+            UiPaint.toggle(graphics, x + w - 39, y + (header - 16) / 2f, on, palette, a);
         if (kind == Kind.MENU && on > .01f)
             UiPaint.icon(graphics, UiPaint.Icon.CHECK, x + w - 25, y + (height - 14) / 2f, 14, palette.accentText, a * on);
     }

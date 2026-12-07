@@ -28,38 +28,48 @@ final class MenuAppearanceScreen extends Screen {
 
     @Override protected void init() {
         controls.clear();
-        panelWidth = Math.min(370, width - 20);
-        int pitch = Math.max(18, Math.min(35, (height - 65) / 7));
-        panelHeight = 49 + 7 * pitch;
+        panelWidth = Math.min(320, width - 16);
+        int pitch = Math.max(16, Math.min(27, (height - 37) / 7));
+        panelHeight = 33 + 7 * pitch;
         left = (width - panelWidth) / 2;
         top = Math.max(0, (height - panelHeight) / 2);
         add(pitch, () -> tr("layout", choice(appearance().layout())), () -> {
             var a = appearance();
-            set(new MenuAppearance(next(a.layout()), a.opening(), a.density(), a.accent(), a.translucent()));
+            set(new MenuAppearance(next(a.layout()), a.opening(), a.density(), a.accent(), a.translucent(), a.activeStripe()));
         });
         add(pitch, () -> tr("opening", choice(appearance().opening())), () -> {
             var a = appearance();
-            set(new MenuAppearance(a.layout(), next(a.opening()), a.density(), a.accent(), a.translucent()));
+            set(new MenuAppearance(a.layout(), next(a.opening()), a.density(), a.accent(), a.translucent(), a.activeStripe()));
         });
         add(pitch, () -> tr("density", choice(appearance().density())), () -> {
             var a = appearance();
-            set(new MenuAppearance(a.layout(), a.opening(), next(a.density()), a.accent(), a.translucent()));
+            set(new MenuAppearance(a.layout(), a.opening(), next(a.density()), a.accent(), a.translucent(), a.activeStripe()));
         });
         add(pitch, () -> tr("accent", choice(appearance().accent())), () -> {
             var a = appearance();
-            set(new MenuAppearance(a.layout(), a.opening(), a.density(), next(a.accent()), a.translucent()));
+            set(new MenuAppearance(a.layout(), a.opening(), a.density(), next(a.accent()), a.translucent(), a.activeStripe()));
         });
         add(pitch, () -> tr("background", tr(appearance().translucent() ? "translucent" : "opaque")), () -> {
             var a = appearance();
-            set(new MenuAppearance(a.layout(), a.opening(), a.density(), a.accent(), !a.translucent()));
+            set(new MenuAppearance(a.layout(), a.opening(), a.density(), a.accent(), !a.translucent(), a.activeStripe()));
         });
-        add(pitch, () -> tr("reset"), () -> set(MenuAppearance.DEFAULT));
-        add(pitch, () -> tr("apply"), this::onClose);
+        add(pitch, () -> tr("active_stripe", UiI18n.tr(appearance().activeStripe() ? "toolvisuals.ui.on" : "toolvisuals.ui.off")), () -> {
+            var a = appearance();
+            set(new MenuAppearance(a.layout(), a.opening(), a.density(), a.accent(), a.translucent(), !a.activeStripe()));
+        });
+        int actionY = top + 26 + pitch * controls.size() + 3;
+        int actionWidth = (panelWidth - 24) / 2;
+        add(left + 10, actionY, actionWidth, pitch - 3, () -> tr("reset"), () -> set(MenuAppearance.DEFAULT));
+        add(left + panelWidth - 10 - actionWidth, actionY, actionWidth, pitch - 3, () -> tr("apply"), this::onClose);
     }
 
     private void add(int pitch, Supplier<Component> label, Runnable action) {
-        var button = addWidget(new VisualsButton(left + 12, top + 35 + pitch * controls.size(),
-                panelWidth - 24, pitch - 3, label.get(), VisualsButton.Kind.CHIP, null, Component.empty(), action, null));
+        add(left + 10, top + 26 + pitch * controls.size(), panelWidth - 20, pitch - 3, label, action);
+    }
+
+    private void add(int x, int y, int width, int height, Supplier<Component> label, Runnable action) {
+        var button = addWidget(new VisualsButton(x, y, width, height, label.get(), VisualsButton.Kind.CHIP,
+                null, Component.empty(), action, null));
         controls.add(new Control(button, label));
     }
 
@@ -92,12 +102,13 @@ final class MenuAppearanceScreen extends Screen {
 
     @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
         var look = appearance();
-        var palette = new UiPalette(ToolVisualsClient.CONFIG.lightTheme() ? 1 : 0,
-                look.layout() == MenuAppearance.Layout.NEW, look.accent().color);
+        var palette = new UiPalette(ToolVisualsClient.CONFIG.lightTheme() ? 1 : 0, look.accent().color);
         UiPaint.surface(graphics, left, top, panelWidth, panelHeight, 12, palette.panel, palette.border, 1);
-        UiPaint.centered(graphics, getTitle().getString(), left, top + 3, panelWidth, 29, 1, palette.text, 1);
-        controls.forEach(control -> control.button.frame(palette, 1, .05f));
-        super.extractRenderState(graphics, mouseX, mouseY, partial);
+        UiPaint.centered(graphics, getTitle().getString(), left, top + 2, panelWidth, 22, .95f, palette.text, 1);
+        for (var control : controls) {
+            control.button.frame(palette, 1, .05f);
+            control.button.extractRenderState(graphics, mouseX, mouseY, partial);
+        }
     }
 
     @Override public boolean keyPressed(KeyEvent event) {

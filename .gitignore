@@ -143,6 +143,7 @@
 !/server/paper/
 /server/paper/*
 !/server/paper/build.gradle
+!/server/paper/bundled-classes.txt
 !/server/paper/src/
 /server/paper/src/*
 !/server/paper/src/main/
