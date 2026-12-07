@@ -118,7 +118,7 @@ public class VisualsScreen extends Screen implements MovementScreen {
     private VisualsButton feedbackButton;
     private String query = "";
     private VisualSetting expandedChoice;
-    private boolean closing, compact, draggingScroll, draggingModules;
+    private boolean closing, compact, sidebar, draggingScroll, draggingModules;
     private int px, py, pw, ph, moduleWidth, columns, paneX, paneWidth, paneTop, paneBottom;
     private int listX, listY, listWidth, listBottom, contentHeight;
     private int popupX, popupY, popupWidth, popupHeight, popupFirst, popupRows;
@@ -140,6 +140,17 @@ public class VisualsScreen extends Screen implements MovementScreen {
     private boolean crosshair() { return selectedModule == VisualModule.CROSSHAIR; }
     private boolean denseFilters() { return noRender() && ph < 380; }
     private int searchOffset() { return denseFilters() ? 34 : 62; }
+    private boolean newLayout() { return config.menuAppearance().layout() == MenuAppearance.Layout.NEW; }
+    private int modulesLeft() { return sidebar ? 136 : 16; }
+    private int modulesTop() { return py + 102; }
+    private int modulesBottom() { return py + ph - (sidebar ? 18 : 48); }
+    private int moduleTrack() { return modulesBottom() - modulesTop() - 2; }
+    private int searchBarTop() { return py + (sidebar ? 58 : ph - 37); }
+    private float openingOffset() {
+        return config.menuAppearance().opening() == MenuAppearance.Opening.SLIDE ? (1 - opening.value()) * 6 : 0;
+    }
+
+    void previewAppearance() { opening.snap(0); }
 
     @Override protected void init() {
         serverPolicyRevision = config.serverPolicy.revision();
@@ -149,7 +160,9 @@ public class VisualsScreen extends Screen implements MovementScreen {
         var layout = new UiMenuLayout(viewport.width, Math.max(240, viewport.height - 46), selectedModule != null);
         px = layout.x; py = layout.y; pw = layout.width; ph = layout.height;
         moduleWidth = layout.moduleWidth; paneWidth = layout.paneWidth; compact = layout.compact;
-        columns = moduleWidth >= 420 ? 2 : 1;
+        sidebar = newLayout() && moduleWidth >= 430 && ph >= 300;
+        columns = config.menuAppearance().density() == MenuAppearance.Density.GRID
+                && moduleWidth - modulesLeft() >= 404 ? 2 : 1;
         paneX = compact ? px + 18 : px + moduleWidth + 20;
         paneTop = py + 62; paneBottom = py + ph - 18;
         add(chrome, pw - 104, 12, 28, 26, Component.literal(config.language().badge), CHIP, null,
@@ -158,6 +171,8 @@ public class VisualsScreen extends Screen implements MovementScreen {
                 }, null);
         add(chrome, pw - 70, 12, 26, 26, tr("ui.theme"), ICON, UiPaint.Icon.SUN, tr("ui.theme"),
                 () -> config.setLightTheme(!config.lightTheme()), null);
+        add(chrome, pw - 137, 12, 26, 26, tr("menu_appearance.title"), ICON, UiPaint.Icon.SETTINGS,
+                tr("menu_appearance.title"), () -> minecraft.gui.setScreen(new MenuAppearanceScreen(this)), null);
         add(chrome, pw - 38, 12, 26, 26, tr("ui.close"), ICON, UiPaint.Icon.CLOSE, tr("ui.close"), this::closeMenu, null);
         hudEditorButton = config.available(ClientFeature.HUD_EDITOR)
                 ? add(chrome, (pw - 208) / 2, ph + 10, 208, 34, tr("hud.edit"), CHIP, UiPaint.Icon.HUD,
@@ -165,25 +180,35 @@ public class VisualsScreen extends Screen implements MovementScreen {
         if (!(compact && selectedModule != null)) {
             var categories = Arrays.stream(ModuleCategory.values()).filter(next -> next != ModuleCategory.FRIENDS
                     || config.available(ClientFeature.FRIENDS)).toArray(ModuleCategory[]::new);
-            int available = moduleWidth - 32;
-            int[] widths = Arrays.stream(categories).mapToInt(tab -> (int)Math.ceil(UiTextRasterizer.metrics(13).width(tab.label().getString())) + 32).toArray();
-            boolean stacked = Arrays.stream(widths).sum() > available;
-            if (stacked) widths = Arrays.stream(categories).mapToInt(tab -> (int)Math.ceil(UiTextRasterizer.metrics(12).width(tab.label().getString())) + 14).toArray();
-            int minimum = Arrays.stream(widths).sum(), remaining = available - minimum, tabX = 16;
-            for (int i = 0; i < categories.length; i++) {
-                ModuleCategory next = categories[i];
-                int tabWidth = widths[i] + (i + 1) * remaining / categories.length - i * remaining / categories.length;
-                var tab = add(chrome, tabX, 58, tabWidth - 2, 30, next.label(), TAB,
-                        categoryIcon(next), next.description(), () -> selectCategory(next), () -> moduleQuery.isBlank()&&category == next);
-                tab.stackedTab = stacked;
-                tabX += tabWidth;
+            if (sidebar) {
+                int pitch = Math.min(37, (ph - 86) / categories.length);
+                for (int i = 0; i < categories.length; i++) {
+                    ModuleCategory next = categories[i];
+                    add(chrome, 16, 58 + i * pitch, 106, pitch - 3, next.label(), TAB, categoryIcon(next),
+                            next.description(), () -> selectCategory(next), () -> moduleQuery.isBlank() && category == next);
+                }
+            } else {
+                int available = moduleWidth - 32;
+                int[] widths = Arrays.stream(categories).mapToInt(tab -> (int)Math.ceil(UiTextRasterizer.metrics(13).width(tab.label().getString())) + 32).toArray();
+                boolean stacked = Arrays.stream(widths).sum() > available;
+                if (stacked) widths = Arrays.stream(categories).mapToInt(tab -> (int)Math.ceil(UiTextRasterizer.metrics(12).width(tab.label().getString())) + 14).toArray();
+                int minimum = Arrays.stream(widths).sum(), remaining = available - minimum, tabX = 16;
+                for (int i = 0; i < categories.length; i++) {
+                    ModuleCategory next = categories[i];
+                    int tabWidth = widths[i] + (i + 1) * remaining / categories.length - i * remaining / categories.length;
+                    var tab = add(chrome, tabX, 58, tabWidth - 2, 30, next.label(), TAB,
+                            categoryIcon(next), next.description(), () -> selectCategory(next), () -> moduleQuery.isBlank()&&category == next);
+                    tab.stackedTab = stacked;
+                    tabX += tabWidth;
+                }
             }
-            add(chrome, moduleWidth - 43, ph - 35, 26, 24, tr("keybinds"), ICON, UiPaint.Icon.KEYBOARD,
+            int searchControlTop = sidebar ? 60 : ph - 35;
+            add(chrome, moduleWidth - 43, searchControlTop, 26, 24, tr("keybinds"), ICON, UiPaint.Icon.KEYBOARD,
                     tr("keybinds"), () -> minecraft.gui.setScreen(new KeyBindsScreen(this,minecraft.options)), null);
-            moduleSearch=addWidget(new CenteredEditBox(UiFont.get(),0,0,moduleWidth-125,28,tr("module_search.hint")));
+            moduleSearch=addWidget(new CenteredEditBox(UiFont.get(),0,0,moduleWidth-modulesLeft()-109,28,tr("module_search.hint")));
             moduleSearch.setBordered(false);moduleSearch.setTextShadow(false);moduleSearch.setMaxLength(80);moduleSearch.setValue(moduleQuery);
             moduleSearch.setResponder(text->{moduleQuery=text;moduleScrollTarget=0;moduleScroll.snap(0);modules.forEach(slot->removeWidget(slot.button));modules.clear();moduleIds.clear();buildModules();positionWidgets();});
-            add(chrome,moduleWidth-75,ph-35,24,24,tr("ui.clear_search"),ICON,UiPaint.Icon.CLOSE,tr("ui.clear_search"),()->moduleSearch.setValue(""),null);
+            add(chrome,moduleWidth-75,searchControlTop,24,24,tr("ui.clear_search"),ICON,UiPaint.Icon.CLOSE,tr("ui.clear_search"),()->moduleSearch.setValue(""),null);
             feedbackButton=addWidget(new VisualsButton(0,0,200,32,Component.literal("t.me/toolvisuals"),CHIP,UiPaint.Icon.ARROW,
                     tr("module_search.contact"),()->Blaze3D.openUri(FEEDBACK_URL),null));
             buildModules();
@@ -218,11 +243,11 @@ public class VisualsScreen extends Screen implements MovementScreen {
         moduleScrollTarget = 0; moduleScroll.snap(0); rebuildWidgets();
     }
     private void buildModules() {
-        int cardWidth = (moduleWidth - 36 - (columns - 1) * 10) / columns, index = 0;
+        int cardWidth = (moduleWidth - modulesLeft() - 20 - (columns - 1) * 10) / columns, index = 0;
         for (VisualModule module : moduleQuery.isBlank()?List.of(VisualModule.values()):ModuleSearch.find(moduleQuery)) {
             if (!config.available(module)) continue;
             if (moduleQuery.isBlank()&&(category == ModuleCategory.FAVORITES ? !config.favorite(module) : module.category != category)) continue;
-            int x = 18 + index % columns * (cardWidth + 10), y = 104 + index / columns * MODULE_PITCH;
+            int x = modulesLeft() + 2 + index % columns * (cardWidth + 10), y = 104 + index / columns * MODULE_PITCH;
             var button = add(modules, x, y, cardWidth - 32, 62, Component.literal(module.title), MODULE, null,
                     module.description(), () -> toggleModule(module), () -> config.active(module));
             moduleIds.put(button, module);
@@ -257,6 +282,8 @@ public class VisualsScreen extends Screen implements MovementScreen {
         if(sound)SoundCustomizer.module(enabled);
         config.setActive(module, enabled);
         if(!sound&&module==VisualModule.SOUND_CUSTOMIZER&&enabled)SoundCustomizer.module(true);
+        if (enabled && module == VisualModule.TOOL_PRESENTS && config.active(module)
+                && config.value(VisualSetting.PRESENTS_SERVER) == 0 && selectedModule != module) openSettings(module);
     }
     private void closeSettings() { selectedModule = null; draggingScroll = false; scrollTarget = 0; scroll.snap(0); rebuildWidgets(); }
     private void buildPane() {
@@ -326,6 +353,7 @@ public class VisualsScreen extends Screen implements MovementScreen {
             if(selectedModule==VisualModule.REPLAY)rows.add(addWidget(new VisualsButton(0,0,paneWidth-8,44,UiI18n.tr("toolvisuals.replay.open"),CHIP,UiPaint.Icon.CAMERA,Component.empty(),()->minecraft.gui.setScreen(new ReplayLibraryScreen(this)),null)));
             if(selectedModule==VisualModule.VOICE_CHAT)rows.add(addWidget(new VisualsButton(0,0,paneWidth-8,44,UiI18n.tr("toolvisuals.voice.open"),CHIP,UiPaint.Icon.SETTINGS,Component.empty(),()->minecraft.gui.setScreen(new VoiceChatScreen(this)),null)));
             if(selectedModule==VisualModule.COSMETICS)rows.add(addWidget(new VisualsButton(0,0,paneWidth-8,44,UiI18n.tr("toolvisuals.cosmetics.open"),CHIP,UiPaint.Icon.PLAYER,Component.empty(),()->minecraft.gui.setScreen(new CosmeticsScreen(this)),null)));
+            if(selectedModule==VisualModule.COSMETICS)rows.add(addWidget(new VisualsButton(0,0,paneWidth-8,44,UiI18n.tr("toolvisuals.cloud.appearance"),CHIP,UiPaint.Icon.PLAYER,Component.empty(),()->minecraft.gui.setScreen(new ru.he3hauka.toolvisuals.client.cloud.CloudScreen(this,false)),null)));
             if(selectedModule==VisualModule.CAPES)rows.add(addWidget(new VisualsButton(0,0,paneWidth-8,44,UiI18n.tr("toolvisuals.capes.open"),CHIP,UiPaint.Icon.RENDER,Component.empty(),()->minecraft.gui.setScreen(new CapeEditorScreen(this)),null)));
             if(crosshair())rows.add(addWidget(new VisualsButton(0,0,paneWidth-8,44,UiI18n.tr("toolvisuals.editor.draw_open"),CHIP,UiPaint.Icon.RENDER,Component.empty(),()->minecraft.gui.setScreen(new CrosshairEditorScreen(this)),null)));
             if(selectedModule!=null&&selectedModule.category==ModuleCategory.HUD&&config.available(ClientFeature.HUD_EDITOR))rows.add(addWidget(new VisualsButton(0,0,paneWidth-8,44,tr("utility.hud_preview"),CHIP,UiPaint.Icon.HUD,Component.empty(),()->minecraft.gui.setScreen(new HudEditorScreen(this)),null)));
@@ -340,8 +368,10 @@ public class VisualsScreen extends Screen implements MovementScreen {
                 pairKey.setTooltip(Tooltip.create(tr("emotes.pair_key_hint")));rows.add(pairKey);
             }
             if(selectedModule==VisualModule.FRIENDS_LIST)rows.add(addWidget(new VisualsButton(0,0,paneWidth-8,44,tr("friends.list_profiles"),CHIP,UiPaint.Icon.PLAYER,tr("friends.list_sync_hint"),()->minecraft.gui.setScreen(new FriendsScreen(this)),null)));
+            if (selectedModule == VisualModule.TOOL_PRESENTS && config.available(VisualSetting.PRESENTS_SERVER))
+                rows.add(addWidget(new ChoiceButton(VisualSetting.PRESENTS_SERVER)));
             for (VisualSetting setting : VisualSetting.values()) {
-                if (setting.module != selectedModule || !config.available(setting)) continue;
+                if (setting.module != selectedModule || setting == VisualSetting.PRESENTS_SERVER || !config.available(setting)) continue;
                 if (selectedModule == VisualModule.DROP_PROTECT && !DropCategory.visible(config, setting)) continue;
                 if(setting==VisualSetting.ZOOM_FACTOR&&config.value(VisualSetting.ZOOM_RANGE_MODE)!=2
                         ||setting==VisualSetting.ZOOM_DISTANCE&&config.value(VisualSetting.ZOOM_RANGE_MODE)!=1)continue;
@@ -410,7 +440,7 @@ public class VisualsScreen extends Screen implements MovementScreen {
         if (hudEditorButton != null) hudEditorButton.active = !closing && minecraft.player != null;
         for (Slot slot : modules) {
             place(slot, px, py - Math.round(moduleScroll.value()), true);
-            slot.button.visible = slot.button.getY() < py + ph - 48 && slot.button.getY() + slot.button.getHeight() > py + 102;
+            slot.button.visible = slot.button.getY() < modulesBottom() && slot.button.getY() + slot.button.getHeight() > modulesTop();
         }
         for (Slot slot : paneControls) place(slot, paneX, paneTop, selectedModule != null);
         int pitch = noRender() ? OPTION_PITCH : SETTING_PITCH;
@@ -419,20 +449,20 @@ public class VisualsScreen extends Screen implements MovementScreen {
             row.visible = selectedModule != null && row.getY() < listBottom && row.getY() + row.getHeight() > listY; row.active = !closing;
         }
         if (search != null) { search.setX(paneX + 30); search.setY(paneTop + searchOffset()); }
-        if(moduleSearch!=null){moduleSearch.setX(px+45);moduleSearch.setY(py+ph-37);moduleSearch.active=!closing;}
+        if(moduleSearch!=null){moduleSearch.setX(px+modulesLeft()+29);moduleSearch.setY(searchBarTop());moduleSearch.active=!closing;}
         if(feedbackButton!=null){
             feedbackButton.visible=moduleSearch!=null&&!moduleQuery.isBlank()&&moduleIds.isEmpty();
             feedbackButton.active=!closing;
-            int cardWidth=Math.min(480,moduleWidth-48),cardHeight=Math.min(176,ph-168);
+            int cardWidth=Math.min(480,moduleWidth-modulesLeft()-32),cardHeight=Math.min(176,ph-168);
             feedbackButton.setWidth(Math.min(216,cardWidth-32));
             feedbackButton.setHeight(cardHeight<116?26:32);
-            feedbackButton.setX(px+(moduleWidth-cardWidth)/2+16);feedbackButton.setY(py+112+cardHeight-(cardHeight<116?10:14)-feedbackButton.getHeight());
+            feedbackButton.setX(px+modulesLeft()+(moduleWidth-modulesLeft()-cardWidth)/2+16);feedbackButton.setY(py+112+cardHeight-(cardHeight<116?10:14)-feedbackButton.getHeight());
         }
     }
     private void place(Slot slot, int x, int y, boolean visible) {
         slot.button.setX(x + slot.x); slot.button.setY(y + slot.y); slot.button.visible = visible; slot.button.active = !closing;
     }
-    private float maxModuleScroll() { return Math.max(0, ((moduleIds.size() + columns - 1) / columns) * MODULE_PITCH - 8 - (ph - 152)); }
+    private float maxModuleScroll() { return Math.max(0, ((moduleIds.size() + columns - 1) / columns) * MODULE_PITCH - 8 - moduleTrack()); }
     private float maxScroll() { return Math.max(0, contentHeight - 8 - (listBottom - listY)); }
 
     @Override public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partial) {
@@ -443,30 +473,32 @@ public class VisualsScreen extends Screen implements MovementScreen {
         refreshServerPolicy();
         if (width != g.guiWidth() || height != g.guiHeight()) { resize(g.guiWidth(), g.guiHeight()); return; }
         long now = System.nanoTime(); elapsed = Math.clamp((now - lastFrame) / 1_000_000_000f, 0, 1); lastFrame = now;
+        if (config.menuAppearance().opening() == MenuAppearance.Opening.INSTANT) opening.snap(closing ? 0 : 1);
         opacity = opening.step(closing ? 0 : 1, elapsed, 20);
         if (closing && opacity < .01f) { minecraft.gui.setScreen(null); return; }
         paneOpening.step(1, elapsed, 20); moduleScroll.step(moduleScrollTarget, elapsed, 22); scroll.step(scrollTarget, elapsed, 22);
-        palette = new UiPalette(theme.step(config.lightTheme() ? 1 : 0, elapsed, 16)); positionWidgets();
+        palette = new UiPalette(theme.step(config.lightTheme() ? 1 : 0, elapsed, 16), newLayout(), config.menuAppearance().accent().color); positionWidgets();
         var pointer = adjusted(new MouseButtonEvent(mx, my, new MouseButtonInfo(0, 0))); mx = (int)pointer.x(); my = (int)pointer.y();
-        g.pose().pushMatrix(); g.pose().scale(viewport.scale, viewport.scale); g.pose().translate(0, (1 - opacity) * 6);
+        g.pose().pushMatrix(); g.pose().scale(viewport.scale, viewport.scale); g.pose().translate(0, openingOffset());
         UiPaint.shadow(g, px, py, pw, ph, 12, opacity);
         UiPaint.rounded(g, px - 1, py - 1, pw + 2, ph + 2, 13, UiPaint.alpha(palette.border, opacity));
-        UiPaint.rounded(g, px, py, pw, ph, 12, UiPaint.alpha(palette.panel, opacity));
+        UiPaint.rounded(g, px, py, pw, ph, 12, UiPaint.alpha(palette.panel, opacity * (config.menuAppearance().translucent() ? .80f : 1)));
         if(selectedModule!=null&&!compact)UiPaint.rounded(g,paneX-14,py+56,paneWidth+28,ph-68,9,UiPaint.alpha(palette.inset,opacity));
         if(moduleSearch!=null){
-            if(moduleSearch.isFocused())UiPaint.surface(g,px+18,py+ph-37,moduleWidth-66,28,6,palette.field,palette.border,opacity);
-            else UiPaint.rounded(g,px+18,py+ph-37,moduleWidth-66,28,6,UiPaint.alpha(palette.field,opacity));
+            if(moduleSearch.isFocused())UiPaint.surface(g,px+modulesLeft()+2,searchBarTop(),moduleWidth-modulesLeft()-50,28,6,palette.field,palette.border,opacity);
+            else UiPaint.rounded(g,px+modulesLeft()+2,searchBarTop(),moduleWidth-modulesLeft()-50,28,6,UiPaint.alpha(palette.field,opacity));
         }
         g.fill(px + 18, py + 49, px + pw - 18, py + 50, UiPaint.alpha(palette.border, opacity * .55f));
         UiPaint.icon(g, UiPaint.Icon.RENDER, px + 19, py + 17, 16, palette.accentText, opacity);
-        UiPaint.baseline(g, "ToolVisuals", px + 45, UiPaint.textBaseline(g, py + 12, 26, 1.05f), 1.05f, palette.text, opacity);
-        SettingsSaveIndicator.draw(g,config,px+158,py+12,Math.clamp(pw-365,48,150),palette,opacity);
-        if (pw >= 420 && ToolVisualsClient.openMenuKey != null) {
+        UiPaint.baseline(g, UiPaint.fit(g, Component.literal("ToolVisuals"), pw - 188, 1.05f),
+                px + 45, UiPaint.textBaseline(g, py + 12, 26, 1.05f), 1.05f, palette.text, opacity);
+        if (pw >= 420) SettingsSaveIndicator.draw(g,config,px+151,py+12,Math.clamp(pw-395,20,130),palette,opacity);
+        if (pw >= 510 && ToolVisualsClient.openMenuKey != null) {
             String key = ToolVisualsClient.openMenuKey.matches(ToolVisualsClient.openMenuKey.getDefaultKey())
                     ? tr("ui.menu_key").getString() : ToolVisualsClient.openMenuKey.getTranslatedKeyMessage().getString();
             float w = Math.min(110, UiPaint.textWidth(g, key, .8f) + 18);
-            UiPaint.rounded(g, px + pw - 118 - w, py + 14, w, 23, 6, UiPaint.alpha(palette.raised, opacity));
-            UiPaint.centered(g, UiPaint.fit(g, Component.literal(key), w - 12, .8f), px + pw - 118 - w, py + 14, w, 23, .8f, palette.muted, opacity);
+            UiPaint.rounded(g, px + pw - 151 - w, py + 14, w, 23, 6, UiPaint.alpha(palette.raised, opacity));
+            UiPaint.centered(g, UiPaint.fit(g, Component.literal(key), w - 12, .8f), px + pw - 151 - w, py + 14, w, 23, .8f, palette.muted, opacity);
         }
         drawButtons(g, chrome.stream().filter(slot -> slot.button.kind != TAB).toList(), mx, my, opacity);
         if (!(compact && selectedModule != null)) drawModules(g, mx, my);
@@ -475,29 +507,35 @@ public class VisualsScreen extends Screen implements MovementScreen {
         g.pose().popMatrix();
     }
     private void drawModules(GuiGraphicsExtractor g, int mx, int my) {
-        UiPaint.rounded(g,px+16,py+56,moduleWidth-32,34,8,UiPaint.alpha(palette.inset,opacity));
+        if (sidebar) {
+            UiPaint.rounded(g, px+12, py+54, modulesLeft()-21, ph-70, 10, UiPaint.alpha(palette.inset, opacity));
+        } else {
+            UiPaint.rounded(g,px+16,py+56,moduleWidth-32,34,8,UiPaint.alpha(palette.inset,opacity));
+        }
         drawButtons(g, chrome.stream().filter(slot -> slot.button.kind == TAB).toList(), mx, my, opacity);
-        g.enableScissor(px + 16, py + 102, px + moduleWidth - 12, py + ph - 48);
+        g.enableScissor(px + modulesLeft(), modulesTop(), px + moduleWidth - 12, modulesBottom());
         for (var entry : moduleIds.entrySet()) {
             var b = entry.getKey(); boolean chosen = entry.getValue() == selectedModule;
             boolean hovered=mx>=b.getX()&&mx<b.getX()+b.getWidth()+32&&my>=b.getY()&&my<b.getY()+62;
             int fill=chosen?palette.selected:UiPalette.mix(palette.raised,palette.hover,hovered?.45f:0);
-            UiPaint.rounded(g,b.getX(),b.getY(),b.getWidth()+32,62,8,UiPaint.alpha(fill,opacity));
+            UiPaint.rounded(g,b.getX(),b.getY(),b.getWidth()+32,62,newLayout()?10:8,UiPaint.alpha(fill,opacity));
+            if (newLayout() && config.active(entry.getValue()))
+                UiPaint.rounded(g,b.getX()+4,b.getY()+11,2,39,1,UiPaint.alpha(palette.accent,opacity));
         }
-        int hitY = my >= py + 102 && my < py + ph - 48 && expandedChoice == null ? my : -1000;
+        int hitY = my >= modulesTop() && my < modulesBottom() && expandedChoice == null ? my : -1000;
         drawButtons(g, modules, expandedChoice == null ? mx : -1000, hitY, opacity); g.disableScissor();
         if(moduleIds.isEmpty()){
-            if(moduleQuery.isBlank())UiPaint.centered(g,tr("favorites.empty").getString(),px+24,py+124,moduleWidth-48,48,.85f,palette.muted,opacity);
+            if(moduleQuery.isBlank())UiPaint.centered(g,tr("favorites.empty").getString(),px+modulesLeft()+8,py+124,moduleWidth-modulesLeft()-24,48,.85f,palette.muted,opacity);
             else drawEmptySearch(g,mx,my);
         }
-        drawScrollbar(g, px + moduleWidth - 11, py + 104, ph - 152, moduleScroll.value(), maxModuleScroll(), opacity);
-        g.fill(px + 18, py + ph - 43, px + moduleWidth - 18, py + ph - 42, UiPaint.alpha(palette.border, opacity * .45f));
-        UiPaint.icon(g,UiPaint.Icon.SEARCH,px+25,py+ph-29,12,palette.muted,opacity);
+        drawScrollbar(g, px + moduleWidth - 11, modulesTop()+2, moduleTrack(), moduleScroll.value(), maxModuleScroll(), opacity);
+        if (!sidebar) g.fill(px + 18, py + ph - 43, px + moduleWidth - 18, py + ph - 42, UiPaint.alpha(palette.border, opacity * .45f));
+        UiPaint.icon(g,UiPaint.Icon.SEARCH,px+modulesLeft()+9,searchBarTop()+8,12,palette.muted,opacity);
         if(moduleQuery.isEmpty()&&!moduleSearch.isFocused())UiPaint.baseline(g,UiPaint.fit(g,tr("module_search.hint"),moduleSearch.getWidth(),.8f),moduleSearch.getX(),UiPaint.textBaseline(g,moduleSearch.getY(),28,.8f),.8f,palette.faint,opacity);
         moduleSearch.setTextColor(palette.text);moduleSearch.extractRenderState(g,mx,my,0);
     }
     private void drawEmptySearch(GuiGraphicsExtractor g,int mx,int my){
-        int w=Math.min(480,moduleWidth-48),h=Math.min(176,ph-168),x=px+(moduleWidth-w)/2,y=py+112;
+        int w=Math.min(480,moduleWidth-modulesLeft()-32),h=Math.min(176,ph-168),x=px+modulesLeft()+(moduleWidth-modulesLeft()-w)/2,y=py+112;
         UiPaint.surface(g,x,y,w,h,10,palette.inset,palette.border,opacity);
         boolean roomy=h>=144&&w>=310;
         if(roomy){
@@ -640,7 +678,7 @@ public class VisualsScreen extends Screen implements MovementScreen {
         if(popup.size()>popupRows){float track=popupHeight-10,thumb=Math.max(12,track*popupRows/popup.size());float top=popupY+5+(track-thumb)*popupFirst/(popup.size()-popupRows);UiPaint.rounded(g,popupX+popupWidth-4,top,2,thumb,1,UiPaint.alpha(palette.muted,opacity));}
     }
     private MouseButtonEvent adjusted(MouseButtonEvent event) {
-        return new MouseButtonEvent(event.x() / viewport.scale, event.y() / viewport.scale - (1 - opening.value()) * 6, event.buttonInfo());
+        return new MouseButtonEvent(event.x() / viewport.scale, event.y() / viewport.scale - openingOffset(), event.buttonInfo());
     }
     @Override public void mouseMoved(double x, double y) { var p = adjusted(new MouseButtonEvent(x, y, new MouseButtonInfo(0, 0))); super.mouseMoved(p.x(), p.y()); }
     @Override public boolean mouseClicked(MouseButtonEvent raw, boolean twice) {
@@ -657,15 +695,15 @@ public class VisualsScreen extends Screen implements MovementScreen {
             grabScroll((float)event.y(), false); return true;
         }
         if (maxModuleScroll() > 0 && event.x() >= px + moduleWidth - 17 && event.x() < px + moduleWidth - 5
-                && event.y() >= py + 104 && event.y() < py + ph - 48) { grabScroll((float)event.y(), true); return true; }
-        if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT && event.y() >= py + 102 && event.y() < py + ph - 48) {
+                && event.y() >= modulesTop() + 2 && event.y() < modulesBottom()) { grabScroll((float)event.y(), true); return true; }
+        if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT && event.y() >= modulesTop() && event.y() < modulesBottom()) {
             for (var entry : moduleIds.entrySet()) {
                 var button = entry.getKey();
                 if (button.visible && event.x() >= button.getX() && event.x() < button.getX() + button.getWidth() + 32
                         && event.y() >= button.getY() && event.y() < button.getY() + button.getHeight()) { openSettings(entry.getValue()); return true; }
             }
         }
-        if (event.y() < py + 102 || event.y() >= py + ph - 48) modules.forEach(slot -> slot.button.visible = false);
+        if (event.y() < modulesTop() || event.y() >= modulesBottom()) modules.forEach(slot -> slot.button.visible = false);
         if (event.y() < listY || event.y() >= listBottom) rows.forEach(row -> row.visible = false);
         boolean handled = super.mouseClicked(event, twice);
          
@@ -682,23 +720,23 @@ public class VisualsScreen extends Screen implements MovementScreen {
         if (selectedModule != null && event.x() >= paneX && event.x() < paneX + paneWidth && event.y() >= listY && event.y() < listBottom) {
             scrollTarget = Math.clamp(scrollTarget - (float)vertical * 44, 0, maxScroll()); return true;
         }
-        if (!(compact && selectedModule != null) && event.x() >= px && event.x() < px + moduleWidth && event.y() >= py + 102 && event.y() < py + ph - 48) {
+        if (!(compact && selectedModule != null) && event.x() >= px + modulesLeft() && event.x() < px + moduleWidth && event.y() >= modulesTop() && event.y() < modulesBottom()) {
             moduleScrollTarget = Math.clamp(moduleScrollTarget - (float)vertical * 44, 0, maxModuleScroll()); return true;
         }
         return false;
     }
     private void grabScroll(float y, boolean main) {
-        float track = main ? ph - 152 : listBottom - listY, maximum = main ? maxModuleScroll() : maxScroll();
-        float value = main ? moduleScroll.value() : scroll.value(), top = main ? py + 104 : listY;
+        float track = main ? moduleTrack() : listBottom - listY, maximum = main ? maxModuleScroll() : maxScroll();
+        float value = main ? moduleScroll.value() : scroll.value(), top = main ? modulesTop() + 2 : listY;
         float thumb = Math.max(20, track * track / (track + maximum)), currentTop = top + (track - thumb) * value / maximum;
         scrollbarGrab = y >= currentTop && y < currentTop + thumb ? y - currentTop : thumb / 2;
         draggingModules = main; draggingScroll = !main; dragScroll(y);
     }
     private void dragScroll(double y) {
         boolean main = draggingModules;
-        float track = main ? ph - 152 : listBottom - listY, maximum = main ? maxModuleScroll() : maxScroll();
+        float track = main ? moduleTrack() : listBottom - listY, maximum = main ? maxModuleScroll() : maxScroll();
         float thumb = Math.max(20, track * track / (track + maximum));
-        float value = Math.clamp((float)(y - (main ? py + 104 : listY) - scrollbarGrab) / Math.max(1, track - thumb) * maximum, 0, maximum);
+        float value = Math.clamp((float)(y - (main ? modulesTop() + 2 : listY) - scrollbarGrab) / Math.max(1, track - thumb) * maximum, 0, maximum);
         if (main) { moduleScrollTarget = value; moduleScroll.snap(value); } else { scrollTarget = value; scroll.snap(value); }
         positionWidgets();
     }

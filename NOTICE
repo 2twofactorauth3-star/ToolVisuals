@@ -22,3 +22,7 @@ Image import includes TwelveMonkeys ImageIO 3.15.3 (WebP and required common lib
 Adapted Krypton networking algorithms retain LGPL-3.0 terms. Copyright Andrew Steinborn (tuxed) and Krypton contributors. Pinned source provenance, modifications, attribution and license are in src/main/resources/META-INF/licenses/krypton.
 
 Tick phase synchronization is inspired by Tick Sync by LogGamja (MIT). License, attribution and pinned provenance: META-INF/licenses/ticksync.
+
+Interface typography bundles Google Sans v14.000, Copyright 2025 The Google Sans Project Authors (https://github.com/googlefonts/googlesans), under the SIL Open Font License 1.1. Original static Regular and Medium faces are unmodified. SemiBold is a reproducible static instance of the official variable font at wght=600, opsz=18 and GRAD=0, generated with FontTools 4.67.0. License, source hashes and derivation details: assets/toolvisuals/font/google-sans-ofl.txt and google-sans-provenance.json. ToolLauncher embeds the same font bytes and license.
+
+The multichannel distance-field atlases are generated with the official MSDF Atlas Generator 1.4 / MSDFgen 1.13 by Viktor Chlumsky (https://github.com/Chlumsky/msdf-atlas-gen, MIT). ToolVisuals' build-time adapter validates the tool hash, records source-font hashes and adds OpenType pair spacing measured from the same font faces. Generator executables are not runtime dependencies. The original fonts and derived font data retain their separate SIL OFL 1.1 terms.

@@ -31,16 +31,6 @@
   },
   {
     "minecraft": "1.21.11",
-    "project": "entityculling",
-    "id": "CTabrwB1",
-    "version": "1.11.3",
-    "file": "entityculling-fabric-1.11.3-mc1.21.11.jar",
-    "bytes": 1529094,
-    "sha512": "4b5516bf8718d74db0e0368ad2fd2f5ce3e986c3abbf65426418ce3ec162651d29579b9be8aa0d34b88f47e310f6b7bab56bde7ff1223c35998bff0bcbed58c5",
-    "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/CTabrwB1/entityculling-fabric-1.11.3-mc1.21.11.jar"
-  },
-  {
-    "minecraft": "1.21.11",
     "project": "lithium",
     "id": "Ow7wA0kG",
     "version": "mc1.21.11-0.21.4-fabric",

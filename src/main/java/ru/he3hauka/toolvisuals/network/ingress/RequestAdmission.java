@@ -8,9 +8,6 @@ import ru.he3hauka.toolvisuals.animation.network.PacketBudget;
 import ru.he3hauka.toolvisuals.animation.protocol.PlaybackWire;
 import ru.he3hauka.toolvisuals.animation.protocol.social.SocialCommandWire;
 import ru.he3hauka.toolvisuals.animation.social.SocialProtocol;
-import ru.he3hauka.toolvisuals.cosmetic.accessory.AccessoryWire;
-import ru.he3hauka.toolvisuals.cosmetic.cape.CapeTransferWire;
-import ru.he3hauka.toolvisuals.cosmetic.cape.CapeWire;
 import ru.he3hauka.toolvisuals.minigame.network.MiniGameWire;
 import ru.he3hauka.toolvisuals.network.friends.FriendWire;
 import ru.he3hauka.toolvisuals.network.presence.PresenceWire;
@@ -21,12 +18,8 @@ public final class RequestAdmission {
         SOLO_V2(EmoteWire.EXTENDED_REQUEST_CHANNEL,EmoteWire.MAX_REQUEST_BYTES),
         SOCIAL(SocialProtocol.REQUEST_CHANNEL,SocialProtocol.MAX_REQUEST_BYTES),
         PLAYBACK(PlaybackWire.REQUEST_CHANNEL,PlaybackWire.MAX_REQUEST_BYTES),
-        CAPE(CapeWire.REQUEST_CHANNEL,CapeTransferWire.PACKET_LIMIT),
-        ANIMATED_CAPE(CapeWire.ANIMATED_REQUEST_CHANNEL,CapeTransferWire.PACKET_LIMIT),
-        CAPE_FRAGMENT(CapeTransferWire.REQUEST_CHANNEL,CapeTransferWire.MAX_REQUEST),
         FRIENDS(FriendWire.REQUEST_CHANNEL,FriendWire.MAX_REQUEST),
         PRESENCE(PresenceWire.REQUEST_CHANNEL,1),
-        ACCESSORY(AccessoryWire.REQUEST_CHANNEL,AccessoryWire.MAX_REQUEST),
         SOCIAL_COMMAND(SocialCommandWire.REQUEST_CHANNEL,SocialCommandWire.MAX_REQUEST),
         MINI_GAMES(MiniGameWire.REQUEST_CHANNEL,MiniGameWire.MAX_REQUEST);
 

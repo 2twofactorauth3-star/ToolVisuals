@@ -29,6 +29,8 @@ import ru.he3hauka.toolvisuals.client.optimization.Optimizations;
 import ru.he3hauka.toolvisuals.client.optimization.network.ui.KryptonHud;
 import ru.he3hauka.toolvisuals.client.potion.ui.BuffTrackerHud;
 import ru.he3hauka.toolvisuals.client.presents.ui.PresentsHud;
+import ru.he3hauka.toolvisuals.client.pvp.ShieldStatus;
+import ru.he3hauka.toolvisuals.client.pvp.SmartAim;
 import ru.he3hauka.toolvisuals.client.render.filter.NoRender;
 import ru.he3hauka.toolvisuals.client.render.filter.RenderOption;
 import ru.he3hauka.toolvisuals.client.replay.playback.ReplayScope;
@@ -58,6 +60,8 @@ public final class VisualHud {
         var palette = config.lightTheme() ? LIGHT : DARK;
         WorldLabels.draw(graphics,palette);
         PresentsHud.draw(graphics,palette);
+        SmartAim.draw(graphics);
+        ShieldStatus.draw(graphics, palette);
         ExtraHud.draw(graphics, palette);
         if(HudPlacement.show(HEALTH_INDICATOR))HealthIndicator.draw(graphics,palette);
         if (HudPlacement.show(COOLDOWN_HUD)) CooldownHud.draw(graphics,palette);

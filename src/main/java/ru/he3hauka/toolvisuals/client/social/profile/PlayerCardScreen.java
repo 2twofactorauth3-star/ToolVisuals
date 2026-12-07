@@ -22,7 +22,7 @@ import ru.he3hauka.toolvisuals.client.localization.UiI18n;
 import ru.he3hauka.toolvisuals.client.module.VisualModule;
 import ru.he3hauka.toolvisuals.client.nameprotect.NameProtect;
 import ru.he3hauka.toolvisuals.client.social.*;
-import ru.he3hauka.toolvisuals.client.social.ui.PairedEmoteScreen;
+import ru.he3hauka.toolvisuals.client.cloud.CloudScreen;
 
 import static ru.he3hauka.toolvisuals.client.module.VisualModule.ANIMATIONS;
 import static ru.he3hauka.toolvisuals.client.module.VisualSetting.EMOTE_SYNC;
@@ -44,11 +44,11 @@ public final class PlayerCardScreen extends VisualEditorScreen {
     @Override protected void init(){
         frame(660,438);if(connection==null)connection=minecraft.getConnection();
         friend=button(336,218,298,32,text("add_friend"),UiPaint.Icon.STAR,()->{try{if(ToolVisualsClient.FRIENDS.get(name)==null)ToolVisualsClient.FRIENDS.add(name);else ToolVisualsClient.FRIENDS.remove(name);status="";}catch(IOException error){status=text("io_error").getString();}},()->ToolVisualsClient.FRIENDS.get(name)!=null);
-        pair=button(336,260,298,32,text("invite"),UiPaint.Icon.PLAYER,()->{if(canInvite())minecraft.gui.setScreen(new PairedEmoteScreen(actor));},null);
+        pair=button(336,260,298,32,UiI18n.tr("toolvisuals.cloud.rooms"),UiPaint.Icon.PLAYER,()->{if(canInvite())minecraft.gui.setScreen(new CloudScreen(this,true));},null);
         button(486,388,148,28,UiI18n.tr("toolvisuals.ui.back"),UiPaint.Icon.BACK,this::onClose,null);
     }
     private boolean canInvite(){return connection==minecraft.getConnection()&&minecraft.level!=null&&ToolVisualsClient.CONFIG.active(ANIMATIONS)
-            &&ToolVisualsClient.CONFIG.flag(EMOTE_SYNC)&&SocialClient.available()&&PairTargets.available(minecraft,minecraft.level.getPlayerByUUID(actor));}
+            &&ToolVisualsClient.CONFIG.flag(EMOTE_SYNC)&&PairTargets.available(minecraft,minecraft.level.getPlayerByUUID(actor));}
     @Override protected void paint(GuiGraphicsExtractor g,int mx,int my){
         var info=connection==minecraft.getConnection()&&minecraft.getConnection()!=null?minecraft.getConnection().getPlayerInfo(actor):null;
         boolean online=info!=null&&minecraft.level!=null;

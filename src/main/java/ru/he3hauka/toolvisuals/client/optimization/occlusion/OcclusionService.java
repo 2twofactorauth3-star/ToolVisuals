@@ -5,7 +5,6 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -36,7 +35,6 @@ public final class OcclusionService {
     private static volatile Map<Object,Decision> view=Map.of();
     private static volatile long tick;
     private static Object world;
-    private static boolean external;
     private static final BlockPos.MutableBlockPos POS=new BlockPos.MutableBlockPos();
     private static int cellReads;
     private static long deadline;
@@ -46,14 +44,13 @@ public final class OcclusionService {
     }
     private OcclusionService(){}
     public static void initialize(){
-        external=FabricLoader.getInstance().isModLoaded("entityculling");
         ClientChunkEvents.CHUNK_LOAD.register((level,chunk)->invalidate());
         ClientChunkEvents.CHUNK_UNLOAD.register((level,chunk)->invalidate());
     }
     public static long revision(){return REVISION.get();}
-    public static String backend(){return external?"entityculling":"builtin";}
+    public static String backend(){return "builtin";}
     public static void invalidate(){REVISION.incrementAndGet();view=Map.of();}
-    private static boolean enabled(boolean block){return !external&&!ReplayScope.active()&&Optimizations.enabled(block?OPT_BLOCK_ENTITY_CULLING:OPT_ENTITY_CULLING);}
+    private static boolean enabled(boolean block){return !ReplayScope.active()&&Optimizations.enabled(block?OPT_BLOCK_ENTITY_CULLING:OPT_ENTITY_CULLING);}
     public static boolean hidden(Entity entity){
         if(!enabled(false))return false;var client=Minecraft.getInstance();
         if(client.player==null||entity==client.player||entity==VisualTarget.current()||entity.isRemoved()||entity.isPassenger()||entity.isVehicle()||entity.isCurrentlyGlowing()||client.shouldEntityAppearGlowing(entity)||!BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getNamespace().equals("minecraft"))return false;

@@ -11,6 +11,7 @@ import net.minecraft.core.ClientAsset;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.PlayerSkin;
 import ru.he3hauka.toolvisuals.client.ToolVisualsClient;
+import ru.he3hauka.toolvisuals.client.cloud.PublicCosmetics;
 import ru.he3hauka.toolvisuals.client.animation.PlaybackClient;
 import ru.he3hauka.toolvisuals.client.cape.network.CapePayload;
 import ru.he3hauka.toolvisuals.client.cosmetic.preview.PlayerPreview;
@@ -59,7 +60,7 @@ public final class CapeClient {
         if(reconnect){connection=null;player=null;world=null;sequence=0;selectedSource=selectedPublication=null;}
     }
     public static boolean shared(){return available()&&confirmed&&pending==null;}
-    public static boolean available(){return PlaybackClient.available()&&animatedSharing();}
+    public static boolean available(){return !PublicCosmetics.supported(Minecraft.getInstance())&&PlaybackClient.available()&&animatedSharing();}
     public static boolean animatedSharing(){return ClientPlayNetworking.canSend(CapePayload.FragmentRequest.TYPE);}
     public static void tick(Minecraft client){
         if(connection!=client.getConnection()){reset(true);connection=client.getConnection();}
@@ -100,6 +101,7 @@ public final class CapeClient {
     public static CapeDesign design(UUID actor){
         var client=Minecraft.getInstance();if(client.player==null)return null;
         if(actor.equals(client.player.getUUID())){var selected=ToolVisualsClient.CAPES.selected();return selected==null?null:selected.design();}
+        if(PublicCosmetics.supported(client))return PublicCosmetics.cape(client,actor);
         var remote=REMOTE.state(actor);return remote==null?null:remote.design();
     }
     public static void apply(UUID actor,AvatarRenderState state){
@@ -110,7 +112,11 @@ public final class CapeClient {
         boolean own=actor.equals(client.player.getUUID());
         if(!ToolVisualsClient.CONFIG.flag(own?CAPE_SELF:CAPE_OTHERS)){state.showCape=false;return;}
         CapeDesign design=design(actor);
-        if(design==null)return;
+        if(design==null){
+            var old=TEXTURES.remove(actor);
+            if(old!=null)old.close();
+            return;
+        }
         var target=own?client.player:client.level==null?null:client.level.getPlayerByUUID(actor);
         if(!ToolVisualsClient.CONFIG.flag(CAPE_ANIMATIONS)||!CapeAnimationPolicy.animate(own,target==null?Double.POSITIVE_INFINITY:client.player.distanceToSqr(target)))design=design.frame(0);
         if(!TEXTURES.containsKey(actor)&&TEXTURES.size()>=257)return;

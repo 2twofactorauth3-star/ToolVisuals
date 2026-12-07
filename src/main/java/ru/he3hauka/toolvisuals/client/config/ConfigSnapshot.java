@@ -11,6 +11,7 @@ final class ConfigSnapshot {
     public boolean noRenderEnabled;
     public int menuBindingVersion;
     public boolean lightTheme;
+    public MenuAppearance menuAppearance;
     public boolean customTitleMenu;
     public ChatSize chatSize;
     public String uiLanguage;

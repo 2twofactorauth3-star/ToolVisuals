@@ -1,4 +1,10 @@
 pluginManagement {
+    def localTrustStore = new File(settingsDir, 'config/local-gradle-truststore.jks')
+    if (localTrustStore.isFile() && System.getProperty('javax.net.ssl.trustStore') == null) {
+        System.setProperty('javax.net.ssl.trustStore', localTrustStore.absolutePath)
+        System.setProperty('javax.net.ssl.trustStoreType', 'JKS')
+    }
+
     repositories {
         maven {
             name = 'Fabric'

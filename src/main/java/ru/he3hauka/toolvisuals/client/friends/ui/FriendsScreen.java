@@ -58,6 +58,8 @@ public final class FriendsScreen extends Screen {
         left=px+18;listWidth=Math.round((pw-60)*.43f);right=left+listWidth+24;rightWidth=px+pw-18-right;
         listY=py+64;listBottom=py+ph-78;
         control(controls,px+pw-42,py+12,26,26,UiI18n.tr("toolvisuals.ui.back"),ICON,UiPaint.Icon.BACK,this::onClose,null);
+        control(controls,px+pw-169,py+12,119,26,UiI18n.tr("toolvisuals.cloud_friends.title"),CHIP,UiPaint.Icon.WORLD,
+                () -> minecraft.gui.setScreen(new CloudFriendsScreen(this)),null);
         name=addWidget(field(left+8,py+ph-64,listWidth-46,30,tr("nickname")));name.setMaxLength(16);name.setValue(draft);
         name.setResponder(value->{draft=value;updateActions();});
         add=control(controls,left+listWidth-30,py+ph-64,30,30,tr("add"),ICON,UiPaint.Icon.PLUS,this::addFriend,null);

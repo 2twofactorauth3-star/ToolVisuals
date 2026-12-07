@@ -16,4 +16,5 @@ gradlew.bat text eol=crlf
 *.exe binary
 **/META-INF/MANIFEST.MF -whitespace
 launcher/licenses/* -whitespace
+src/main/resources/assets/toolvisuals/font/google-sans-ofl.txt whitespace=-blank-at-eol
 components/viafabricplus/src/targets/**/resources/assets/viafabricplus/lang/*.json -whitespace

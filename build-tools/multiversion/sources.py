@@ -93,6 +93,8 @@ def translate(text,version):
     for before,after in relocations.items():text=text.replace(before.replace('/','.'),after.replace('/','.')).replace(before,after)
     text=text.replace('net.minecraft.client.model.player.AvatarModel','net.minecraft.client.model.player.PlayerModel' if version=='1.21.11' else 'net.minecraft.client.model.PlayerModel')
     if version=='1.21.4':
+        text=text.replace('net.minecraft.world.entity.ItemOwner;', 'net.minecraft.world.entity.LivingEntity;')
+        text=rename_symbol(text,'ItemOwner','LivingEntity')
         text=text.replace('"submitArmWithItem"', '"renderArmWithItem"')
         text=text.replace('net.minecraft.client.input.', 'ru.he3hauka.toolvisuals.client.compatibility.input.')
         text=text.replace('net.minecraft.world.entity.Player','net.minecraft.world.entity.player.Player')
@@ -207,7 +209,7 @@ def translate(text,version):
         text=text.replace('.dimension().identifier()', '.dimension().location()')
         text=text.replace('ItemStack.OPTIONAL_UNTRUSTED_STREAM_CODEC','ItemStack.OPTIONAL_STREAM_CODEC')
         text=text.replace('import ru.he3hauka.toolvisuals.mixin.render.RenderPipelinesAccessor;','')
-        text=re.sub(r'\s*RenderPipelinesAccessor.toolvisuals\$register\(UiPipelines.(?:TEXT|RASTER_TEXT)\);','',text)
+        text=re.sub(r'\s*RenderPipelinesAccessor.toolvisuals\$register\(UiPipelines.(?:TEXT|RASTER_TEXT|DISTANCE_TEXT)\);','',text)
         text=re.sub(r'KeyMapping.Category category = KeyMapping.Category.register\(\s*ResourceLocation.fromNamespaceAndPath\("toolvisuals", "main"\)\);', 'String category = "key.categories.toolvisuals";',text)
         text=text.replace('import net.minecraft.world.item.component.TooltipDisplay;', '')
         text=text.replace('var display = stack.getOrDefault(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT);','boolean hidden=stack.has(DataComponents.HIDE_TOOLTIP)||stack.has(DataComponents.HIDE_ADDITIONAL_TOOLTIP);')

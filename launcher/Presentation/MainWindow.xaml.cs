@@ -69,7 +69,7 @@ public partial class MainWindow : Window
         var settings = services.Settings.Current;
         RefreshAppearance();
         RefreshCollectorSelection();
-        LanguageButton.Content = settings.Language.ToUpperInvariant();
+        LanguagePicker.SelectedValue = settings.Language;
         RefreshAccountChoices();
         MemoryBudgetHint.Text = string.Format(LauncherLanguage.Get("memoryBudget"), (services.Settings.Memory.TotalMiB / 1024d).ToString("0.#"), (services.Settings.Memory.MaximumMiB / 1024d).ToString("0.#"));
         bool signInRequired = settings.UseMicrosoft && string.IsNullOrEmpty(settings.RefreshToken);
@@ -88,7 +88,7 @@ public partial class MainWindow : Window
         Resources["CanModifyMods"] = canModify;
         Resources["CanOpenProfile"] = settings.SelectedVersion != null;
         UpdatePreferencesState();
-        LanguageButton.IsEnabled = !busy;
+        LanguagePicker.IsEnabled = !busy;
         CancelButton.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         InstallBar.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -318,7 +318,18 @@ public partial class MainWindow : Window
         var dialog = new OpenFileDialog { Filter = "Java (java.exe; javaw.exe)|java.exe;javaw.exe" };
         if (dialog.ShowDialog(this) == true) { if ((string)((Button)sender).Tag == "21") Java21Input.Text = dialog.FileName; else Java25Input.Text = dialog.FileName; }
     }
-    private void LanguageClick(object sender, RoutedEventArgs e) => TryAction("Change launcher language", () => { string language = services.Settings.Current.Language == "ru" ? "en" : "ru"; services.Settings.Save(services.Settings.Current with { Language = language }); LauncherLanguage.Apply(language); services.Presence?.Refresh(); UpdateChrome(); });
+    private void LanguageSelected(object sender, SelectionChangedEventArgs e)
+    {
+        if (initializing || busy || LanguagePicker.SelectedValue is not string language
+            || language == services.Settings.Current.Language) return;
+        TryAction("Change launcher language", () =>
+        {
+            services.Settings.Save(services.Settings.Current with { Language = language });
+            LauncherLanguage.Apply(language);
+            services.Presence?.Refresh();
+        });
+        UpdateChrome();
+    }
     private void TryAction(string operationName, Action action)
     {
         try { action(); }
@@ -340,6 +351,7 @@ public partial class MainWindow : Window
     private void ModWebsiteClick(object sender, RoutedEventArgs e) => OpenWebsite(((ModProject)((Button)sender).DataContext).Website);
     private void CommunityClick(object sender, RoutedEventArgs e) => OpenWebsite("https://t.me/toolvisuals");
     private void SourceClick(object sender, RoutedEventArgs e) => OpenWebsite("https://github.com/2twofactorauth3-star/ToolVisuals");
+    private void MojangPolicyClick(object sender, RoutedEventArgs e) => OpenWebsite("https://www.minecraft.net/en-us/usage-guidelines");
     private void SceneCreditClick(object sender, RoutedEventArgs e) => OpenWebsite("https://commons.wikimedia.org/wiki/File:Minecraft_-_Frozen_ocean.jpg");
     private void ProfileFolderClick(object sender, RoutedEventArgs e) => TryAction("Open Minecraft profile", () => OpenFolder(services.Paths.Profile(Selected().Minecraft)));
     private void LogsFolderClick(object sender, RoutedEventArgs e) => OpenFolder(services.Paths.Logs);

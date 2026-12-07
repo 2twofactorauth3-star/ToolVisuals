@@ -485,7 +485,11 @@ public enum VisualSetting {
     EMOTE_CANCEL_MOVING(ANIMATIONS, true),
     EMOTE_OTHERS(ANIMATIONS, true),
     EMOTE_SYNC(ANIMATIONS, true),
-    EMOTE_INVITES(ANIMATIONS, true);
+    EMOTE_INVITES(ANIMATIONS, true),
+    PRESENTS_SERVER(TOOL_PRESENTS, 0, "Presents unselected", "Presents grief 1", "Presents grief 2"),
+    SMART_AIM_SIZE(SMART_AIM, 3, 10, 1, 6),
+    SHIELD_STATUS_SELF(SHIELD_STATUS, true),
+    SHIELD_STATUS_TARGET(SHIELD_STATUS, true);
 
     public enum Kind { BOOLEAN, NUMBER, CHOICE }
     public final VisualModule module;

@@ -6,25 +6,6 @@ plugins {
 version = project.mod_version
 group = project.maven_group
 
-tasks.named('build') {
-    dependsOn ':minecraft1214:build', ':minecraft12111:build'
-}
-
-tasks.register('buildServerPlugin', GradleBuild) {
-    dir = file('server')
-    tasks = [':paper:build']
-    doLast {
-        copy {
-            from file("server/paper/build/libs/${project.plugin_archives_base_name}-${project.mod_version}.jar")
-            into layout.buildDirectory.dir('libs')
-        }
-    }
-}
-
-tasks.register('release') {
-    dependsOn tasks.named('build'), tasks.named('buildServerPlugin')
-}
-
 tasks.register('buildLauncher', Exec) {
     dependsOn tasks.named('build')
     workingDir projectDir
@@ -48,6 +29,17 @@ tasks.named('compileJarToolsJava', JavaCompile) {
     source(layout.projectDirectory.file('src/main/java/ru/he3hauka/toolvisuals/client/compatibility/lunar/LunarChatCompatibility.java'))
 }
 
+tasks.register('generateUiFontAtlases', JavaExec) {
+    group = 'build setup'
+    dependsOn tasks.named('compileJarToolsJava')
+    classpath = sourceSets.jarTools.runtimeClasspath
+    mainClass = 'ru.he3hauka.toolvisuals.build.fonts.MsdfFontGenerator'
+    doFirst {
+        if (!project.hasProperty('msdfAtlasGen')) throw new GradleException('Provide -PmsdfAtlasGen=<official MSDF Atlas Generator 1.4 Windows x64 executable>')
+        setArgs([layout.projectDirectory.dir('src/main/resources/assets/toolvisuals/font').asFile.absolutePath, project.file(project.property('msdfAtlasGen')).absolutePath])
+    }
+}
+
 interface DistributionServices {
     @javax.inject.Inject
     org.gradle.process.ExecOperations getExecOperations()
@@ -60,6 +52,37 @@ def performanceManifest = new groovy.json.JsonSlurper().parse(performanceManifes
 def performanceArchives = performanceManifest.mods.collect { layout.projectDirectory.file('libs/performance/' + it.file).asFile }
 
 def pythonExecutable = providers.gradleProperty('pythonExecutable').orElse('python')
+def artifactCleanup = layout.projectDirectory.file('build-tools/artifact_cleanup.py').asFile
+def cleanArtifact = { File artifact ->
+    distributionServices.execOperations.exec {
+        commandLine pythonExecutable.get(), artifactCleanup, '--built', artifact
+    }
+}
+
+tasks.named('build') {
+    dependsOn ':minecraft1214:build', ':minecraft12111:build'
+    def artifact = tasks.named('jar', Jar).flatMap { it.archiveFile }
+    doLast { cleanArtifact(artifact.get().asFile) }
+}
+
+tasks.register('buildServerPlugin', GradleBuild) {
+    dir = file('server')
+    tasks = [':paper:build']
+    def name = "${project.plugin_archives_base_name}-${project.mod_version}.jar"
+    def source = file("server/paper/build/libs/${name}")
+    def destination = layout.buildDirectory.dir('libs')
+    doLast {
+        copy {
+            from source
+            into destination
+        }
+        cleanArtifact(destination.get().file(name).asFile)
+    }
+}
+
+tasks.register('release') {
+    dependsOn tasks.named('build'), tasks.named('buildServerPlugin')
+}
 
 evaluationDependsOn(':viafabricplusFork')
 def protocolComponent = project(':viafabricplusFork')
@@ -107,7 +130,7 @@ dependencies {
         runtimeOnly bundledArchive(archive)
         include bundledArchive(archive)
     }
-    ['entityculling', 'sodium', 'ixeris'].each { id ->
+    ['sodium', 'ixeris'].each { id ->
         compileOnly bundledArchive(performanceArchives.find { it.name == performanceManifest.mods.find { it.id == id }.file })
     }
 

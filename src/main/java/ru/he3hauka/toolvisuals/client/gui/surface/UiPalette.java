@@ -19,22 +19,31 @@ public final class UiPalette {
     public final int subtleBorder;
 
     public UiPalette(float light) {
-        panel = mix(0xfc111218, 0xfcf4f5fa, light);
+        this(light, false, 0);
+    }
+
+    public UiPalette(float light, boolean modern, int accentOverride) {
+        panel = mix(modern ? 0xfc101820 : 0xfc111218, modern ? 0xfcf1f6f8 : 0xfcf4f5fa, light);
         hudPanel = mix(0xd912131b, 0xeef7f8fc, light);
-        raised = mix(0xff1b1c27, 0xffffffff, light);
-        hover = mix(0xff292938, 0xffeae5f6, light);
-        border = mix(0xff353747, 0xffc2c8d8, light);
+        raised = mix(modern ? 0xff1a2731 : 0xff1b1c27, 0xffffffff, light);
+        hover = mix(modern ? 0xff2b3b46 : 0xff292938, modern ? 0xffe0edf2 : 0xffeae5f6, light);
+        border = mix(modern ? 0xff3d5260 : 0xff353747, modern ? 0xffadc4ce : 0xffc2c8d8, light);
         subtleBorder = mix(0xff222431, 0xffe0e3ed, light);
         text = mix(0xfff5f7ff, 0xff202b40, light);
         muted = mix(0xffb1b5c9, 0xff515970, light);
         faint = mix(0xff9198af, 0xff606a82, light);
-        accent = mix(0xff9e80f5, 0xff7650ce, light);
-        accentText = mix(0xffcbbaf8, 0xff5e389f, light);
+        int vivid = accentOverride != 0 ? accentOverride : modern ? 0xff72d6d1 : 0xff9e80f5;
+        int mutedAccent = accentOverride != 0 || modern ? mix(vivid, 0xff142535, .56f) : 0xff7650ce;
+        accent = mix(vivid, mutedAccent, light);
+        accentText = accentOverride != 0 || modern
+                ? mix(mix(vivid, 0xffffffff, .4f), mix(mutedAccent, 0xff172232, .3f), light)
+                : mix(0xffcbbaf8, 0xff5e389f, light);
         track = mix(0xff414357, 0xffa3aec3, light);
-        field = mix(0xff0d0e15, 0xffe9ecf4, light);
-        inset = mix(0xff15161f, 0xffeceef6, light);
+        field = mix(modern ? 0xff111e27 : 0xff0d0e15, modern ? 0xffe5eef3 : 0xffe9ecf4, light);
+        inset = mix(modern ? 0xff141f28 : 0xff15161f, modern ? 0xffe5eef3 : 0xffeceef6, light);
         button = mix(0xff222431, 0xffe4e7f1, light);
-        selected = mix(0xff292438, 0xffe9e0fa, light);
+        selected = accentOverride != 0 || modern ? mix(mix(panel, vivid, .24f), mix(panel, vivid, .3f), light)
+                : mix(0xff292438, 0xffe9e0fa, light);
     }
 
     public static int mix(int from, int to, float amount) {

@@ -87,9 +87,6 @@ public final class Emotes {
         return CLOCK.sample(System.nanoTime(), client.isPaused());
     }
 
-    public static boolean synchronizedServer() { return PlaybackClient.available(); }
-    public static boolean synchronizedServer(Emote emote) { return synchronizedServer(); }
-
     public static void start(Emote emote) {
         var client = Minecraft.getInstance();
         double clock = time(client);
@@ -102,16 +99,16 @@ public final class Emotes {
         if (clock - lastStart < 10) return;
         SocialClient.withdraw();
         if (PAIRS.containsKey(player.getUUID())) { SocialClient.cancel(); clearPair(player.getUUID(), clock); }
-        boolean synchronize = ToolVisualsClient.CONFIG.flag(EMOTE_SYNC) && synchronizedServer(emote);
+        boolean cloud = ToolVisualsClient.CONFIG.flag(EMOTE_SYNC) && ru.he3hauka.toolvisuals.client.cloud.CloudVisuals.roomActive();
         lastStart = clock;
         TIMELINE.start(player.getUUID(), emote, clock, 0);
-        if(ModuleLog.active())ModuleLog.action(ANIMATIONS,"solo_started","emote_id="+emote.id+" synchronized="+synchronize);
+        if(ModuleLog.active())ModuleLog.action(ANIMATIONS,"solo_started","emote_id="+emote.id+" synchronized="+cloud);
         startX = player.getX();
         startY = player.getY();
         startZ = player.getZ();
         camera(client);
-        sharing = synchronize;
-        PlaybackClient.start(emote.id, ToolVisualsClient.CONFIG.flag(EMOTE_CANCEL_MOVING), synchronize);
+        sharing = cloud;
+        if (cloud) ru.he3hauka.toolvisuals.client.cloud.CloudVisuals.startSolo(emote, ToolVisualsClient.CONFIG.flag(EMOTE_CANCEL_MOVING));
     }
 
     public static void stop(boolean notify) {
@@ -125,7 +122,10 @@ public final class Emotes {
             clearPair(client.player.getUUID(), clock);
         }
         if (client.player != null) TIMELINE.stop(client.player.getUUID(), clock);
-        if (notify) PlaybackClient.stop(reason);
+        if (notify) {
+            PlaybackClient.stop(reason);
+            ru.he3hauka.toolvisuals.client.cloud.CloudVisuals.stopEmote();
+        }
         sharing = false;
         if (client.player == null || TIMELINE.pose(client.player.getUUID(), clock) == null) restoreCamera(client);
     }
@@ -185,6 +185,8 @@ public final class Emotes {
         var client = Minecraft.getInstance();
         if (client.level == null || client.player == null || !ToolVisualsClient.CONFIG.active(ANIMATIONS)) return null;
         if (!player.equals(client.player.getUUID()) && !ToolVisualsClient.CONFIG.flag(EMOTE_OTHERS)) return null;
+        var cloud = ru.he3hauka.toolvisuals.client.cloud.CloudVisuals.pose(player);
+        if (cloud != null) return cloud;
         return TIMELINE.pose(player, time(client));
     }
 

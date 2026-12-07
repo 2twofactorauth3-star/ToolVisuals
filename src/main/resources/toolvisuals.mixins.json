@@ -51,6 +51,8 @@
     "player.ClientActionsMixin",
     "presents.PresentInteractionMixin",
     "pvp.CombatPacketMixin",
+    "pvp.ShieldModelDataMixin",
+    "pvp.ShieldModelTintMixin",
     "sound.SoundCustomizerMixin",
     "sound.CustomSoundEventsMixin",
     "sound.CustomSoundBuffersMixin",

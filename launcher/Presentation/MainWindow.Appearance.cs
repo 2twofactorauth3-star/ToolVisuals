@@ -17,13 +17,10 @@ public partial class MainWindow
         RefreshProfileSummary();
         MemoryLabel.Text = (MemorySlider.Value / 1024d).ToString("0.##") + " " + LauncherLanguage.Get("gigabytes");
         double spacing = settings.CompactInterface ? 18 : 24;
-        ContentArea.Margin = page == "home" ? new Thickness(spacing, 0, spacing, 20) : new Thickness(spacing + 6, 12, spacing + 6, 18);
+        ContentArea.Margin = new Thickness(spacing, 0, spacing, 12);
         LaunchDock.Margin = new Thickness(spacing, 0, spacing, spacing);
-        bool home = page == "home";
-        LaunchTitleText.Visibility = LaunchStatePanel.Visibility = home ? Visibility.Visible : Visibility.Collapsed;
-        LaunchTitleGap.Height = new GridLength(home ? 20 : 0);
-        LaunchDock.Padding = home ? new Thickness(24, 20, 24, 20) : new Thickness(18, 14, 18, 14);
-        Resources["NavigationPadding"] = new Thickness(16, settings.CompactInterface ? 11 : 14, 16, settings.CompactInterface ? 11 : 14);
+        LaunchDock.Padding = new Thickness(18, settings.CompactInterface ? 10 : 14, 18, settings.CompactInterface ? 10 : 14);
+        Resources["NavigationPadding"] = new Thickness(13, settings.CompactInterface ? 10 : 13, 13, settings.CompactInterface ? 10 : 13);
         RefreshMotion();
         RefreshNavigation();
         ResizeHero(ActualHeight > 0 ? ActualHeight : Height);
@@ -48,7 +45,8 @@ public partial class MainWindow
         foreach (var button in new[] { HomeNav, ModsNav, InstalledNav, AccountsNav, SettingsNav })
         {
             bool selected = (string)button.Tag == page;
-            button.SetResourceReference(BackgroundProperty, selected ? "NavSelected" : "Sidebar");
+            string background = button == SettingsNav ? "InputFill" : "Sidebar";
+            button.SetResourceReference(BackgroundProperty, selected ? "NavSelected" : background);
             button.SetResourceReference(ForegroundProperty, selected ? "SelectedForeground" : "Muted");
             button.SetResourceReference(BorderBrushProperty, selected ? "Accent" : "TransparentBrush");
             button.FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal;

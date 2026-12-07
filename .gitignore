@@ -25,6 +25,8 @@
 !/build-tools/dependencies.py
 !/build-tools/image_codecs.py
 !/build-tools/distribution.py
+!/build-tools/artifact_cleanup.py
+!/build-tools/font_faces.py
 !/build-tools/protocol_fork.py
 !/build-tools/protocol_source.py
 !/build-tools/protocol_mappings.py
@@ -117,6 +119,9 @@
 !/launcher/Assets/ToolVisuals.ico
 !/launcher/Assets/ToolVisuals.Executable.ico
 !/launcher/Assets/Minecraft-frozen-ocean.jpg
+!/launcher/Assets/Fonts/GoogleSansText-Regular.ttf
+!/launcher/Assets/Fonts/GoogleSansText-Medium.ttf
+!/launcher/Assets/Fonts/GoogleSansText-Bold.ttf
 /launcher/bin/
 /launcher/obj/
 /launcher/bundle/

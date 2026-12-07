@@ -100,7 +100,8 @@ public final class CapeEditorScreen extends VisualEditorScreen {
         button(20,536,186,28,text("enabled"),null,()->ToolVisualsClient.CONFIG.setActive(CAPES,!ToolVisualsClient.CONFIG.active(CAPES)),()->ToolVisualsClient.CONFIG.active(CAPES));
         button(224,536,154,28,text("self"),null,()->toggle(CAPE_SELF),()->ToolVisualsClient.CONFIG.flag(CAPE_SELF));
         button(400,536,194,28,text("others"),null,()->toggle(CAPE_OTHERS),()->ToolVisualsClient.CONFIG.flag(CAPE_OTHERS));
-        button(602,536,198,28,text("share"),null,()->toggle(CAPE_SHARE),()->ToolVisualsClient.CONFIG.flag(CAPE_SHARE));
+        button(602,536,198,28,UiI18n.tr("toolvisuals.cloud.appearance"),null,
+                ()->minecraft.gui.setScreen(new ru.he3hauka.toolvisuals.client.cloud.CloudScreen(this,false)),null);
         button(668,568,132,26,UiI18n.tr("toolvisuals.ui.back"),UiPaint.Icon.BACK,this::onClose,null);
     }
     private void selectFrame(int delta){finishStroke();animation.select(animation.selected()+delta);canvas=animation.canvas();status="";}

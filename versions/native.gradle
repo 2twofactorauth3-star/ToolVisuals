@@ -94,9 +94,19 @@ tasks.named('remapJar') {
         }
     }
 }
-tasks.register('copyClientRelease', Copy) {
-    dependsOn tasks.named('remapJar')
-    from tasks.named('remapJar').flatMap { it.archiveFile }
-    into rootProject.layout.buildDirectory.dir('libs')
+def clientArchive = tasks.named('remapJar').flatMap { it.archiveFile }
+def releaseDirectory = rootProject.layout.buildDirectory.dir('libs')
+def artifactCleanup = rootProject.file('build-tools/artifact_cleanup.py')
+def copyClientRelease = tasks.register('copyClientRelease', Copy) {
+    from clientArchive
+    into releaseDirectory
 }
-tasks.named('build') { dependsOn tasks.named('copyClientRelease') }
+tasks.named('build') {
+    dependsOn copyClientRelease
+    doLast {
+        def artifact = releaseDirectory.get().file(clientArchive.get().asFile.name).asFile
+        compactServices.execOperations.exec {
+            commandLine pythonExecutable.get(), artifactCleanup, '--built', artifact
+        }
+    }
+}

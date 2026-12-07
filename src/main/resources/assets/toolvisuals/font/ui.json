@@ -2,7 +2,7 @@
   "providers": [
     {
       "type": "ttf",
-      "file": "toolvisuals:manrope.ttf",
+      "file": "toolvisuals:google-sans-regular.ttf",
       "size": 15,
       "oversample": 4,
       "shift": [0, 0]

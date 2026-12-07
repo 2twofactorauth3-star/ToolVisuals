@@ -67,7 +67,6 @@ import ru.he3hauka.toolvisuals.client.optimization.diagnostics.Diagnostics;
 import ru.he3hauka.toolvisuals.client.optimization.diagnostics.report.RuntimeMetadata;
 import ru.he3hauka.toolvisuals.client.optimization.frame.FrameMonitor;
 import ru.he3hauka.toolvisuals.client.optimization.hud.PlayerRoster;
-import ru.he3hauka.toolvisuals.client.optimization.occlusion.EntityCullingBridge;
 import ru.he3hauka.toolvisuals.client.optimization.occlusion.OcclusionService;
 import ru.he3hauka.toolvisuals.client.optimization.preset.StartupPreset;
 import ru.he3hauka.toolvisuals.client.optimization.terrain.TerrainSettings;
@@ -137,6 +136,7 @@ public final class ToolVisualsClient implements ClientModInitializer {
         var startupPreset=new StartupPreset(FabricLoader.getInstance().getConfigDir());
         RenderPipelinesAccessor.toolvisuals$register(UiPipelines.TEXT);
         RenderPipelinesAccessor.toolvisuals$register(UiPipelines.RASTER_TEXT);
+        RenderPipelinesAccessor.toolvisuals$register(UiPipelines.DISTANCE_TEXT);
         ItemGlowPipeline.register();
         ClientTickEvents.END_CLIENT_TICK.register(HandItemGlow::tick);
         ArmorRenderTypes.initialize();
@@ -191,8 +191,6 @@ public final class ToolVisualsClient implements ClientModInitializer {
         Gps.initialize();
         ClientTickEvents.END_CLIENT_TICK.register(Gps::tick);
         ClientTickEvents.END_CLIENT_TICK.register(ExtraTab::tick);
-        if (FabricLoader.getInstance().isModLoaded("entityculling"))
-            ClientTickEvents.END_CLIENT_TICK.register(EntityCullingBridge::tick);
         ClientTickEvents.END_CLIENT_TICK.register(ExtraHud::tick);
         ClientTickEvents.END_CLIENT_TICK.register(HealthIndicator::tick);
         ClientTickEvents.END_CLIENT_TICK.register(DamageVignette::tick);
@@ -228,6 +226,8 @@ public final class ToolVisualsClient implements ClientModInitializer {
         CapeClient.initialize();
         FriendDataClient.initialize();
         AccessoryClient.initialize();
+        ClientTickEvents.END_CLIENT_TICK.register(ru.he3hauka.toolvisuals.client.cloud.CloudVisuals::tick);
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> ru.he3hauka.toolvisuals.client.cloud.CloudVisuals.shutdown());
         ClientListClient.initialize();
         ClientTickEvents.END_CLIENT_TICK.register(SocialClient::tick);
         ClientTickEvents.END_CLIENT_TICK.register(Emotes::tick);

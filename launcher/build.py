@@ -6,11 +6,14 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import zipfile
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 LAUNCHER = ROOT / 'launcher'
+sys.path.insert(0, str(ROOT / 'build-tools'))
+from artifact_cleanup import clean_after_build
 
 
 def bundle_clients():
@@ -63,6 +66,7 @@ def build(development=False, source=None):
         destination = ROOT / 'build/libs' / ('ToolLauncher-' + launcher_version + '-win-x64.exe')
         shutil.copyfile(output / 'ToolLauncher.exe', destination)
         shutil.copyfile(LAUNCHER / 'Tools/Enable-ToolDiagnostics.bat', ROOT / 'build/libs/Enable-ToolDiagnostics.bat')
+        clean_after_build(destination)
         print('TOOLLAUNCHER_READY', destination, destination.stat().st_size, 'clients=' + ','.join(entry['minecraft'] for entry in entries))
 
 

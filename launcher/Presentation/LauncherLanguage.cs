@@ -6,6 +6,10 @@ public static class LauncherLanguage
 {
     private static readonly Dictionary<string, (string En, string Ru)> Texts = new()
     {
+        ["language"] = ("Launcher language", "Язык лаунчера"),
+        ["mojangDisclaimer"] = ("ToolLauncher is an independent Minecraft launcher, unaffiliated with Mojang AB or Microsoft.",
+            "ToolLauncher — независимый лаунчер для Minecraft, без связи с Mojang AB и Microsoft."),
+        ["mojangPolicy"] = ("Mojang usage guidelines ↗", "Правила Mojang ↗"),
         ["home"] = ("Home", "Главная"), ["mods"] = ("Discover mods", "Каталог модов"), ["installed"] = ("My mods", "Мои моды"), ["settings"] = ("Settings", "Настройки"),
         ["community"] = ("Community ↗", "Сообщество ↗"), ["source"] = ("Source code ↗", "Исходный код ↗"), ["choose"] = ("Version", "Версия"), ["ready"] = ("Ready when you are", "Можно начинать"), ["selectFirst"] = ("Choose a version to get started", "Выбери версию для начала"), ["play"] = ("Play", "Играть"), ["cancel"] = ("Cancel", "Отменить"),
         ["search"] = ("Search mods…", "Поиск модов…"), ["searchButton"] = ("Search", "Найти"), ["install"] = ("Install", "Установить"), ["website"] = ("Website ↗", "На сайт ↗"), ["import"] = ("Import JAR", "Импорт JAR"),

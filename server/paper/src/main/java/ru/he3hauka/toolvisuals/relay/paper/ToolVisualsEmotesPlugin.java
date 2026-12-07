@@ -1,9 +1,7 @@
 package ru.he3hauka.toolvisuals.relay.paper;
 
 import io.papermc.paper.event.player.PlayerTrackEntityEvent;
-import io.papermc.paper.event.player.PlayerUntrackEntityEvent;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
-import java.nio.BufferUnderflowException;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -12,7 +10,6 @@ import java.util.logging.Level;
 import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
 import org.bukkit.event.*;
-import org.bukkit.event.entity.*;
 import org.bukkit.event.player.*;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.plugin.messaging.PluginMessageListener;
@@ -20,17 +17,12 @@ import ru.he3hauka.toolvisuals.animation.network.*;
 import ru.he3hauka.toolvisuals.animation.protocol.PlaybackWire;
 import ru.he3hauka.toolvisuals.animation.protocol.server.*;
 import ru.he3hauka.toolvisuals.animation.protocol.server.ObserverAdmissions;
-import ru.he3hauka.toolvisuals.animation.protocol.social.SocialCommandWire;
 import ru.he3hauka.toolvisuals.animation.social.*;
-import ru.he3hauka.toolvisuals.cosmetic.accessory.*;
-import ru.he3hauka.toolvisuals.cosmetic.cape.*;
 import ru.he3hauka.toolvisuals.minigame.network.MiniGameWire;
 import ru.he3hauka.toolvisuals.network.friends.FriendWire;
 import ru.he3hauka.toolvisuals.network.ingress.RequestAdmission;
 import ru.he3hauka.toolvisuals.network.presence.PresenceWire;
 import ru.he3hauka.toolvisuals.network.world.WorldContextWire;
-import ru.he3hauka.toolvisuals.relay.paper.accessory.AccessoryRelay;
-import ru.he3hauka.toolvisuals.relay.paper.cape.CapeRelay;
 import ru.he3hauka.toolvisuals.relay.paper.config.ServerConfiguration;
 import ru.he3hauka.toolvisuals.relay.paper.friends.FriendRelay;
 import ru.he3hauka.toolvisuals.relay.paper.minigame.MiniGameRelay;
@@ -44,22 +36,14 @@ import ru.he3hauka.toolvisuals.relay.paper.world.WorldContextDelivery;
 import static ru.he3hauka.toolvisuals.animation.protocol.PlaybackWire.*;
 
 public final class ToolVisualsEmotesPlugin extends JavaPlugin implements Listener, PluginMessageListener {
-    private record SocialNotice(UUID source,SocialProtocol.State state) {}
     private static final class Peer {
         final Player player;
         final UUID id;
         final PlaybackLedger.Handle handle;
         final PacketBudget requests;
-        final PacketBudget socialBudget;
         final CommandInbox incoming=new CommandInbox();
-        final RelayMailbox<SocialProtocol.Request> social=new RelayMailbox<>(4);
-        final RelayMailbox<SocialCommandWire.Request> socialCommands=new RelayMailbox<>(1);
-        SocialCommandWire.Reply socialReply;
-        final StateOutbox outgoing=new StateOutbox(256);
-        final CapeRelay.Endpoint cape;
-        final AccessoryRelay.Endpoint accessory;
         final PresenceRelay.Endpoint presence;
-        final LinkedHashMap<UUID,SocialNotice> notices=new LinkedHashMap<>();
+        final LinkedHashMap<UUID,SocialProtocol.Badge> notices=new LinkedHashMap<>();
         final LinkedHashMap<Integer,Reply> replies=new LinkedHashMap<>();
         final Set<UUID> publishedBadges=new HashSet<>();
         final AtomicBoolean scheduled=new AtomicBoolean();
@@ -70,47 +54,36 @@ public final class ToolVisualsEmotesPlugin extends JavaPlugin implements Listene
         volatile UUID world;
         final WorldContextDelivery worldContext = new WorldContextDelivery();
         volatile ScheduledTask watch;
-        long legacySequence,legacyPlayback,ticks;
+        long ticks;
         Peer(Player player,PlaybackLedger.Handle handle,Peer previous,UUID server){
             this.player=player;this.id=handle.actor();this.handle=handle;
-            cape=new CapeRelay.Endpoint(previous==null?null:previous.cape);
-            accessory=new AccessoryRelay.Endpoint(previous==null?null:previous.accessory);
             presence=new PresenceRelay.Endpoint(server,handle.epoch(),previous==null?null:previous.presence);
             requests=previous==null?new PacketBudget(12,8,System.nanoTime()):previous.requests;
-            socialBudget=previous==null?new PacketBudget(8,4,System.nanoTime()):previous.socialBudget;
-            if(previous!=null){legacySequence=previous.legacySequence;legacyPlayback=previous.legacyPlayback;synchronized(previous){publishedBadges.addAll(previous.publishedBadges);}}
+            if(previous!=null)synchronized(previous){publishedBadges.addAll(previous.publishedBadges);}
         }
-        synchronized boolean accept(boolean social,long now){return !closed.get()&&(social?socialBudget:requests).allow(now);}
+        synchronized boolean accept(long now){return !closed.get()&&requests.allow(now);}
         synchronized void reply(Reply value){
-            int key=value.operation()==Operation.HELLO?0:1;
-            var old=replies.get(key);
-            if(old==null||value.requestId()>=old.requestId())replies.put(key,value);
+            var old=replies.get(0);
+            if(old==null||value.requestId()>=old.requestId())replies.put(0,value);
         }
-        synchronized void notice(UUID source,SocialProtocol.State value){
-            UUID key=SocialProtocol.key(value);
-            if(!notices.containsKey(key)&&notices.size()>=64&&!(value instanceof SocialProtocol.Badge)){
-                var iterator=notices.entrySet().iterator();while(iterator.hasNext())if(iterator.next().getValue().state() instanceof SocialProtocol.Badge){iterator.remove();break;}
-            }
-            if(notices.containsKey(key)||notices.size()<64)notices.put(key,new SocialNotice(source,value));
+        synchronized void notice(UUID source,SocialProtocol.Badge value){
+            if(notices.containsKey(source)||notices.size()<64)notices.put(source,value);
         }
-        synchronized void socialReply(SocialCommandWire.Reply reply){if(socialReply==null||reply.id()>=socialReply.id())socialReply=reply;}
         synchronized boolean permitsBadge(UUID actor,boolean visible){return publishedBadges.contains(actor)||visible&&publishedBadges.size()<RelayLimits.MAX_PLAYERS;}
         synchronized void sentBadge(UUID actor,boolean visible){if(visible)publishedBadges.add(actor);else publishedBadges.remove(actor);}
-        synchronized Object control(){if(socialReply!=null)return socialReply;if(cape.acknowledgement()!=null)return cape.acknowledgement();if(accessory.acknowledgement()!=null)return accessory.acknowledgement();if(!replies.isEmpty())return replies.values().iterator().next();return notices.isEmpty()?null:notices.values().iterator().next();}
-        synchronized void sent(Object value){if(value instanceof SocialCommandWire.Reply){if(socialReply==value)socialReply=null;}else if(value instanceof AccessoryWire.Ack ack)accessory.sent(ack);else if(value instanceof CapeWire.Ack ack)cape.sent(ack);else if(value instanceof Reply reply)replies.values().removeIf(v->v==reply);else notices.values().removeIf(v->v==value);}
-        synchronized boolean pending(){return socialReply!=null||!replies.isEmpty()||!notices.isEmpty()||outgoing.next()!=null||cape.pending()||accessory.pending();}
+        synchronized Object control(){if(!replies.isEmpty())return replies.values().iterator().next();return notices.isEmpty()?null:notices.values().iterator().next();}
+        synchronized void sent(Object value){if(value instanceof Reply reply)replies.values().removeIf(v->v==reply);else notices.values().removeIf(v->v==value);}
+        synchronized boolean pending(){return !replies.isEmpty()||!notices.isEmpty();}
+
     }
 
     private final Map<UUID,Peer> peers=new ConcurrentHashMap<>();
     private final PlaybackLedger ledger=new PlaybackLedger();
-    private final CapeRelay capes=new CapeRelay(ledger.server);
-    private final AccessoryRelay accessories=new AccessoryRelay(ledger.server);
     private final PresenceRelay presence=new PresenceRelay();
     private final RelayLimits limits=new RelayLimits(System.nanoTime());
     private final RequestAdmission ingress=new RequestAdmission(System.nanoTime());
     private final ObserverAdmissions observers=new ObserverAdmissions();
     private final LongAdder malformed=new LongAdder(),throttled=new LongAdder(),deferred=new LongAdder(),sent=new LongAdder();
-    private ScheduledTask cleanup;
     private volatile boolean running;
     private final ClientStatus clients = new ClientStatus();
     private RewardService rewards;
@@ -132,18 +105,16 @@ public final class ToolVisualsEmotesPlugin extends JavaPlugin implements Listene
                     configuration == null ? "Да" : configuration.reward.usingText, configuration == null ? "Нет" : configuration.reward.notUsingText);
         }
         var messenger=getServer().getMessenger();
-        for(var channel:RequestAdmission.Channel.values())messenger.registerIncomingPluginChannel(this,channel.id,this);
+        for(var channel:REGISTERED_INPUTS)messenger.registerIncomingPluginChannel(this,channel.id,this);
         for(String channel:OUTPUT_CHANNELS)messenger.registerOutgoingPluginChannel(this,channel);
         getServer().getPluginManager().registerEvents(this,this);
-        cleanup=getServer().getGlobalRegionScheduler().runAtFixedRate(this,task->route(ledger.expireInvitations(System.nanoTime())),5,5);
-        getLogger().info("Playback relay v3 enabled; bounded acknowledged sessions, legacy v1/v2 supported");
+        getLogger().info("ToolVisuals registration and server services enabled");
     }
     @Override public void onDisable(){
         running=false;
         if(minigames!=null)minigames.close();
         if(friendRelay!=null)friendRelay.close();
         ingress.clear();
-        if(cleanup!=null)cleanup.cancel();
         for(var peer:List.copyOf(peers.values()))retire(peer);
         if (rewards != null) rewards.close();
         if (placeholders != null) try { placeholders.close(); } catch (Exception error) { getLogger().warning("Could not unregister ToolVisuals placeholders"); }
@@ -167,16 +138,18 @@ public final class ToolVisualsEmotesPlugin extends JavaPlugin implements Listene
         clients.close(peer.id, peer.handle.epoch());
         if (rewards != null) rewards.disconnect(peer.id, peer.handle.epoch());
         route(ledger.close(peer.handle));
-        broadcastCape(peer,capes.remove(peer.id,peer.handle.epoch()));
-        broadcastAccessory(peer,accessories.remove(peer.id,peer.handle.epoch()));peer.accessory.close();
-        peer.cape.close();peer.presence.close();presence.remove(peer.id,peer.handle.epoch());
+        peer.presence.close();presence.remove(peer.id,peer.handle.epoch());
         peers.remove(peer.id,peer);limits.remove(peer.id);
-        peer.incoming.close();peer.social.close();peer.socialCommands.close();peer.outgoing.close();
-        synchronized(peer){peer.notices.clear();peer.replies.clear();peer.socialReply=null;}
+        peer.incoming.close();
+        synchronized(peer){peer.notices.clear();peer.replies.clear();}
         if(peer.watch!=null)peer.watch.cancel();
     }
     private boolean current(Peer peer){return running&&!peer.closed.get()&&peers.get(peer.id)==peer;}
-    private static final Set<String> OUTPUT_CHANNELS=Set.of(FriendWire.STATE_CHANNEL,MiniGameWire.STATE_CHANNEL,STATE_CHANNEL,REPLY_CHANNEL,SocialProtocol.STATE_CHANNEL,EmoteWire.STATE_CHANNEL,EmoteWire.EXTENDED_STATE_CHANNEL,CapeWire.STATE_CHANNEL,CapeWire.ANIMATED_STATE_CHANNEL,CapeTransferWire.STATE_CHANNEL,CapeWire.ACK_CHANNEL,PresenceWire.STATE_CHANNEL,AccessoryWire.STATE_CHANNEL,AccessoryWire.EXPANDED_STATE_CHANNEL,AccessoryWire.ACK_CHANNEL,SocialCommandWire.REPLY_CHANNEL,WorldContextWire.CHANNEL,WorldContextWire.EXTENDED_CHANNEL,WorldContextWire.NAMED_CHANNEL);
+    static final Set<RequestAdmission.Channel> REGISTERED_INPUTS=Set.of(RequestAdmission.Channel.PLAYBACK,
+            RequestAdmission.Channel.FRIENDS,RequestAdmission.Channel.PRESENCE,RequestAdmission.Channel.MINI_GAMES);
+    private static final Set<String> OUTPUT_CHANNELS=Set.of(FriendWire.STATE_CHANNEL,MiniGameWire.STATE_CHANNEL,
+            REPLY_CHANNEL,SocialProtocol.STATE_CHANNEL,PresenceWire.STATE_CHANNEL,WorldContextWire.CHANNEL,
+            WorldContextWire.EXTENDED_CHANNEL,WorldContextWire.NAMED_CHANNEL);
     private void capabilities(Peer peer){
         peer.channels=capabilities(peer.player);
     }
@@ -193,7 +166,7 @@ public final class ToolVisualsEmotesPlugin extends JavaPlugin implements Listene
             try{
                 if(!running||!player.isOnline())return;
                 var channels=capabilities(player);
-                if(!channels.contains(STATE_CHANNEL)&&!channels.contains(EmoteWire.STATE_CHANNEL)&&!channels.contains(EmoteWire.EXTENDED_STATE_CHANNEL))return;
+                if(!channels.contains(REPLY_CHANNEL))return;
                 delay=ObserverAdmissions.RETRY_NANOS;
                 var peer=attach(player);if(peer==null)return;peer.channels=channels;
                 delay=0;
@@ -214,18 +187,14 @@ public final class ToolVisualsEmotesPlugin extends JavaPlugin implements Listene
     }
     private void watch(Peer peer){
         if(!current(peer))return;
-        var snapshot=ledger.snapshot(peer.handle);if(snapshot==null)return;
         peer.ticks+=2;
         boolean worldV2=peer.channels.contains(WorldContextWire.EXTENDED_CHANNEL);
         boolean worldV3=peer.channels.contains(WorldContextWire.NAMED_CHANNEL);
         if(worldV3||worldV2||peer.channels.contains(WorldContextWire.CHANNEL))peer.worldContext.send(this,peer.player,peer.ticks%20==0,worldV3?3:worldV2?2:1);
-        if(snapshot.state().mode()==Mode.PAIR&&!visible(peer,snapshot.state().pair().partner())){
-            route(ledger.cancelExpected(peer.handle,snapshot.state(),false,System.nanoTime()));return;
-        }
-        if(snapshot.state().mode()==Mode.STOPPED&&peer.ticks%20!=0)return;
-        capabilities(peer);route(ledger.observe(peer.handle,position(peer),System.nanoTime()));
+        if(peer.ticks%20!=0)return;
+        capabilities(peer);
         if(peer.ticks%20==0){
-            boolean using = supportsState(peer) && (ledger.registered(peer.handle) || !peer.channels.contains(STATE_CHANNEL));
+            boolean using = supportsState(peer) && ledger.registered(peer.handle);
             clients.update(peer.id, peer.handle.epoch(), using);
             if (rewards != null) rewards.observe(peer.id, peer.handle.epoch(), using);
             if(peer.presence.requested.get()&&System.nanoTime()-peer.presence.lastRequest>90_000_000_000L){peer.presence.requested.set(false);peer.presence.outgoing.subscribe(false);}
@@ -240,82 +209,44 @@ public final class ToolVisualsEmotesPlugin extends JavaPlugin implements Listene
             if(recipient==null)discover(observer,peer);
             if(recipient!=null&&supportsState(recipient))viewers.add(recipient.id);
         }
-        var previous=peer.viewers;
         peer.viewers=Set.copyOf(viewers);
-        for(var old:previous)if(!viewers.contains(old)){var recipient=peers.get(old);if(recipient!=null){recipient.outgoing.forget(peer.id);recipient.cape.outgoing.forget(peer.id);recipient.accessory.outgoing.forget(peer.id);}}
         for(var id:viewers){var recipient=peers.get(id);if(recipient!=null)snapshot(peer,recipient);}
         snapshot(peer,peer);
     }
-    private boolean supportsState(Peer peer){var c=peer.channels;return c.contains(STATE_CHANNEL)||c.contains(EmoteWire.STATE_CHANNEL)||c.contains(EmoteWire.EXTENDED_STATE_CHANNEL);}
+    private boolean supportsState(Peer peer){return peer.channels.contains(REPLY_CHANNEL);}
     private void snapshot(Peer actor,Peer recipient){
-        var state=ledger.snapshot(actor.handle);
-        if(state!=null&&state.state().mode()!=Mode.STOPPED)enqueue(recipient,state);
-        if(state!=null&&state.state().mode()==Mode.PAIR&&!recipient.channels.contains(STATE_CHANNEL)){
-            var pair=ledger.pair(actor.id);if(pair!=null)notice(recipient,actor.id,pair.state(System.nanoTime()));
+        var badge=ledger.badge(actor.id);
+        if(badge!=null&&recipient.channels.contains(SocialProtocol.STATE_CHANNEL)){
+            recipient.notice(actor.id,badge);schedule(recipient);
         }
-        enqueueCape(recipient,capes.state(actor.id));
-        enqueueAccessory(recipient,accessories.state(actor.id));
-        var badge=ledger.badge(actor.id);if(badge!=null&&recipient.channels.contains(SocialProtocol.STATE_CHANNEL)){recipient.notice(actor.id,badge);schedule(recipient,false);}
     }
     @Override public void onPluginMessageReceived(String channel,Player player,byte[] bytes){
         if(!running)return;
         var input=RequestAdmission.Channel.byId(channel);
-        if(input==null)return;
-        var admission=ingress.admit(player.getUniqueId(),input,bytes==null?0:bytes.length,System.nanoTime());
+        if(input==null||!REGISTERED_INPUTS.contains(input))return;
+        long now=System.nanoTime();
+        var admission=ingress.admit(player.getUniqueId(),input,bytes==null?0:bytes.length,now);
         if(admission==RequestAdmission.Decision.THROTTLED){throttled.increment();return;}
         if(admission==RequestAdmission.Decision.MALFORMED){malformed.increment();return;}
         if(channel.equals(MiniGameWire.REQUEST_CHANNEL)){minigames.receive(player,bytes);return;}
-        if(channel.equals(SocialCommandWire.REQUEST_CHANNEL)){receiveSocialCommand(player,bytes);return;}
-        if(channel.equals(AccessoryWire.REQUEST_CHANNEL)){receiveAccessory(player,bytes);return;}
         if(channel.equals(PresenceWire.REQUEST_CHANNEL)){receivePresence(player,bytes);return;}
         if(channel.equals(FriendWire.REQUEST_CHANNEL)){friendRelay.receive(player,bytes);return;}
-        if(channel.equals(CapeTransferWire.REQUEST_CHANNEL)){receiveCapeFragment(player,bytes);return;}
-        if(channel.equals(CapeWire.REQUEST_CHANNEL)||channel.equals(CapeWire.ANIMATED_REQUEST_CHANNEL)){receiveCape(player,bytes,channel.equals(CapeWire.ANIMATED_REQUEST_CHANNEL));return;}
-        boolean social=channel.equals(SocialProtocol.REQUEST_CHANNEL);
-        if(!social&&!channel.equals(REQUEST_CHANNEL)&&!channel.equals(EmoteWire.REQUEST_CHANNEL)&&!channel.equals(EmoteWire.EXTENDED_REQUEST_CHANNEL))return;
-        final Object decoded;
-        try{decoded=social?SocialProtocol.decodeRequest(bytes):channel.equals(REQUEST_CHANNEL)?PlaybackWire.decodeRequest(bytes):EmoteWire.decodeRequest(bytes);}
+        final Hello request;
+        try{request=registrationRequest(bytes);}
         catch(RuntimeException error){malformed.increment();return;}
-        var peer=attach(player);if(peer==null)return;
-        long now=System.nanoTime();
-        if(!peer.accept(social,now)){throttled.increment();return;}
-        if(social){
-            if(!limits.request(now)){throttled.increment();return;}
-            var request=(SocialProtocol.Request)decoded;
-            int key=request instanceof SocialProtocol.Preference?0:request instanceof SocialProtocol.Invite?1:request instanceof SocialProtocol.Answer?2:3;
-            if(peer.social.offer(new UUID(0,key),request))owned(peer,()->{for(var value:peer.social.drain()){capabilities(peer);boolean visible=visiblePairTarget(peer,value);route(ledger.social(peer.handle,value,position(peer),!(value instanceof SocialProtocol.Answer answer)||!answer.accept()||visible&&limits.start(System.nanoTime()),visible,System.nanoTime()));}});
-            return;
-        }
-        final Request request;
-        if(decoded instanceof EmoteWire.Request legacy){
-            synchronized(peer){long id=++peer.legacySequence;if(legacy.emote()<0){if(peer.legacyPlayback==0)return;request=new Stop(id,peer.handle.epoch(),peer.legacyPlayback);}else{peer.legacyPlayback=id;request=new Start(id,peer.handle.epoch(),legacy.emote(),legacy.cancelMoving());}}
-        }else request=(Request)decoded;
-        if(request instanceof Hello&&!limits.request(now)){throttled.increment();return;}
-        boolean allowed=!(request instanceof Start)||limits.request(now)&&limits.start(now);
-        if(peer.incoming.offer(request,allowed))owned(peer,()->{
+        if(request==null||!limits.request(now))return;
+        var peer=attach(player);if(peer==null||!peer.accept(now))return;
+        if(peer.incoming.offer(request,false))owned(peer,()->{
             capabilities(peer);
             for(var command:peer.incoming.drain()){
-                route(ledger.request(peer.handle,command.request(),position(peer),command.startAllowed(),System.nanoTime()));
-                if(command.request() instanceof Hello)peer.outgoing.replay();
+                route(ledger.request(peer.handle,command.request(),position(peer),false,System.nanoTime()));
             }
-            if(peer.pending())schedule(peer,false);
             refreshViewers(peer);
         });
     }
-    private void receiveSocialCommand(Player player,byte[] bytes){
-        final SocialCommandWire.Request request;
-        try{request=SocialCommandWire.request(bytes);}catch(RuntimeException error){malformed.increment();return;}
-        var peer=attach(player);if(peer==null)return;
-        long now=System.nanoTime();
-        if(!peer.accept(true,now)||!limits.request(now)){throttled.increment();return;}
-        if(peer.socialCommands.offer(peer.id,request))owned(peer,()->{
-            capabilities(peer);
-            for(var next:peer.socialCommands.drain()){
-                boolean visible=visiblePairTarget(peer,next.action());
-                boolean allowed=!(next.action() instanceof SocialProtocol.Answer answer)||!answer.accept()||visible&&limits.start(System.nanoTime());
-                route(ledger.socialCommand(peer.handle,next,position(peer),allowed,visible,System.nanoTime()));
-            }
-        });
+
+    static Hello registrationRequest(byte[] bytes){
+        return PlaybackWire.decodeRequest(bytes) instanceof Hello hello?hello:null;
     }
     private void receivePresence(Player player,byte[] bytes){
         final PresenceWire.Subscription request;
@@ -340,19 +271,6 @@ public final class ToolVisualsEmotesPlugin extends JavaPlugin implements Listene
             if(peer.presence.outgoing.next()!=null)schedulePresence(peer);
             else presence.idle(peer.id);
         });
-    }
-    private boolean visible(Peer viewer,UUID actor){
-        if(viewer.id.equals(actor))return true;
-        var target=peers.get(actor);
-        return target!=null&&current(target)&&viewer.player.canSee(target.player);
-    }
-    private boolean visiblePairTarget(Peer peer,SocialProtocol.Request request){
-        if(request instanceof SocialProtocol.Invite invite)return visible(peer,invite.target());
-        if(request instanceof SocialProtocol.Answer answer&&answer.accept()){
-            var sender=ledger.invitationSender(peer.handle,answer.invitation());
-            return sender!=null&&visible(peer,sender);
-        }
-        return true;
     }
     private void refreshPresence(Peer peer,boolean force){
         if(!current(peer)||!peer.presence.outgoing.subscribed()||!peer.channels.contains(PresenceWire.STATE_CHANNEL))return;
@@ -391,130 +309,33 @@ public final class ToolVisualsEmotesPlugin extends JavaPlugin implements Listene
         }
         if(peer.presence.outgoing.next()==null)presence.idle(peer.id);
     }
-    private void receiveAccessory(Player player,byte[] bytes){
-        try{AccessoryWire.checkRequest(bytes);}catch(RuntimeException error){malformed.increment();return;}
-        var peer=attach(player);if(peer==null)return;
-        if(!accessories.accept(peer.accessory,System.nanoTime())){throttled.increment();return;}
-        final AccessoryWire.Request request;
-        try{request=AccessoryWire.request(bytes);}catch(RuntimeException error){malformed.increment();return;}
-        if(peer.accessory.incoming.offer(peer.id,request))owned(peer,()->{
-            capabilities(peer);
-            for(var next:peer.accessory.incoming.drain()){
-                var update=accessories.update(peer.id,peer.handle.epoch(),next);peer.accessory.acknowledge(update.ack());
-                if(update.resync())peer.accessory.outgoing.replay();broadcastAccessory(peer,update.changed());
-            }
-            schedule(peer,false);
-        });
-    }
-    private void broadcastAccessory(Peer actor,AccessoryWire.State state){
-        if(state==null)return;
-        for(var id:actor.viewers){var recipient=peers.get(id);if(recipient!=null)enqueueAccessory(recipient,state);}
-    }
-    private void enqueueAccessory(Peer peer,AccessoryWire.State state){
-        if(state==null||state.actor().equals(peer.id)||!current(peer)||accessoryChannel(peer)==null||!accessories.receives(peer.id,peer.handle.epoch()))return;
-        if(state.design()==null&&!peer.accessory.outgoing.contains(state.actor()))return;
-        if(!peer.accessory.outgoing.offer(state,System.nanoTime())){deferred.increment();return;}schedule(peer,false);
-    }
-    private static String accessoryChannel(Peer peer){
-        if(peer.channels.contains(AccessoryWire.EXPANDED_STATE_CHANNEL))return AccessoryWire.EXPANDED_STATE_CHANNEL;
-        return peer.channels.contains(AccessoryWire.STATE_CHANNEL)?AccessoryWire.STATE_CHANNEL:null;
-    }
-    private void drainAccessories(Peer peer){
-        for(int count=0;count<4;count++){
-            var state=peer.accessory.outgoing.next();if(state==null)break;
-            var channel=accessoryChannel(peer);
-            if(channel==null||!accessories.receives(peer.id,peer.handle.epoch())){peer.accessory.outgoing.sent(state,System.nanoTime());continue;}
-            if(state.design()!=null){
-                var source=peers.get(state.actor());var latest=accessories.state(state.actor());
-                if(source==null||latest==null||!current(source)||source.world==null||!source.world.equals(peer.world)||!source.viewers.contains(peer.id)||!peer.player.canSee(source.player)){peer.accessory.outgoing.discard(state);continue;}
-                if(latest.epoch()!=state.epoch()||latest.revision()!=state.revision()){peer.accessory.outgoing.offer(latest,System.nanoTime());continue;}
-            }
-            if(!accessories.send(peer.id,System.nanoTime())){deferred.increment();break;}
-            var delivered=channel.equals(AccessoryWire.STATE_CHANNEL)?AccessoryWire.legacy(state):state;
-            peer.player.sendPluginMessage(this,channel,AccessoryWire.encode(delivered));sent.increment();peer.accessory.outgoing.sent(state,System.nanoTime());
-        }
-        if(peer.accessory.outgoing.next()==null)accessories.idle(peer.id);
-    }
-    private void receiveCape(Player player,byte[] bytes,boolean animated){
-        try{if(animated)CapeWire.checkAnimatedRequest(bytes);else CapeWire.checkRequest(bytes);}catch(RuntimeException error){malformed.increment();return;}
-        var peer=attach(player);if(peer==null)return;
-        if(!capes.accept(peer.cape,System.nanoTime())){throttled.increment();return;}
-        final CapeWire.Request request;
-        try{request=animated?CapeWire.animatedRequest(bytes):CapeWire.request(bytes);}catch(RuntimeException error){malformed.increment();return;}
-        acceptCape(peer,request);
-    }
-    private void receiveCapeFragment(Player player,byte[] bytes){
-        final CapeTransferWire.RequestPart part;
-        try{part=CapeTransferWire.request(bytes);}catch(IllegalArgumentException|BufferUnderflowException error){malformed.increment();return;}
-        var peer=attach(player);if(peer==null)return;
-        final CapeRelay.Fragment transfer;
-        try{transfer=capes.fragment(peer.cape,peer.id,peer.handle.epoch(),part,System.nanoTime());}catch(IllegalArgumentException error){malformed.increment();return;}
-        if(!transfer.accepted()){throttled.increment();return;}
-        if(transfer.bytes()==null)return;
-        final CapeWire.Request request;
-        try{request=CapeTransferWire.assembled(part,transfer.bytes());}catch(IllegalArgumentException|BufferUnderflowException error){malformed.increment();return;}
-        acceptCape(peer,request);
-    }
-    private void acceptCape(Peer peer,CapeWire.Request request){
-        if(peer.cape.incoming.offer(peer.id,request))owned(peer,()->{
-            capabilities(peer);
-            for(var next:peer.cape.incoming.drain()){
-                var update=capes.update(peer.id,peer.handle.epoch(),next);
-                peer.cape.acknowledge(update.ack());
-                if(update.resync())peer.cape.outgoing.replay();
-                broadcastCape(peer,update.changed());
-            }
-            schedule(peer,false);
-        });
-    }
-    private void broadcastCape(Peer actor,CapeWire.State state){
-        if(state==null)return;
-        for(var id:actor.viewers){var recipient=peers.get(id);if(recipient!=null)enqueueCape(recipient,state);}
-    }
-    private void enqueueCape(Peer peer,CapeWire.State state){
-        if(state==null||!current(peer)||!capeSupported(peer)||!capes.receives(peer.id,peer.handle.epoch()))return;
-        if(state.design()==null&&!peer.cape.outgoing.contains(state.actor()))return;
-        if(!peer.cape.outgoing.offer(state,System.nanoTime())){deferred.increment();return;}
-        schedule(peer,false);
-    }
     private void owned(Peer peer,Runnable action){
         if(!current(peer))return;
         var task=peer.player.getScheduler().run(this,ignored->{if(current(peer))action.run();},()->retire(peer));
         if(task==null)retire(peer);
     }
-    private static boolean capeSupported(Peer peer){return peer.channels.contains(CapeTransferWire.STATE_CHANNEL);}
     private void route(Iterable<PlaybackLedger.Effect> effects){
         if(!running)return;
         for(var effect:effects){
-            if(effect instanceof PlaybackLedger.Changed changed){
-                var actor=peers.get(changed.value().state().actor());if(actor==null)continue;
-                enqueue(actor,changed.value());
-                for(var id:actor.viewers){var recipient=peers.get(id);if(recipient!=null)enqueue(recipient,changed.value());}
-                if(changed.value().state().mode()!=Mode.STOPPED)refreshOwned(actor);
-            }else if(effect instanceof PlaybackLedger.Answered answered){var peer=peers.get(answered.recipient());if(peer!=null&&peer.channels.contains(REPLY_CHANNEL)){peer.reply(answered.reply());schedule(peer,false);}}
-            else if(effect instanceof PlaybackLedger.SocialAnswered answered){var peer=peers.get(answered.recipient());if(peer!=null&&peer.channels.contains(SocialCommandWire.REPLY_CHANNEL)){peer.socialReply(answered.reply());schedule(peer,false);}}
-            else if(effect instanceof PlaybackLedger.Social social){
-                var delivery=social.delivery();
-                if(delivery.state() instanceof SocialProtocol.Badge badge){
-                    var actor=peers.get(badge.player());
-                    if(actor!=null){var latest=ledger.badge(actor.id);presence.directory.advertise(actor.id,actor.handle.epoch(),current(actor)&&latest!=null&&latest.visible());}
-                }
-                if(delivery.recipient()!=null){notice(peers.get(delivery.recipient()),delivery.source(),delivery.state());}
-                else {var actor=peers.get(delivery.source());if(actor!=null){notice(actor,delivery.source(),delivery.state());for(var id:actor.viewers)notice(peers.get(id),delivery.source(),delivery.state());}}
+            if(effect instanceof PlaybackLedger.Answered answered){
+                var peer=peers.get(answered.recipient());
+                if(peer!=null&&peer.channels.contains(REPLY_CHANNEL)){peer.reply(answered.reply());schedule(peer);}
+            }else if(effect instanceof PlaybackLedger.Social social
+                    &&social.delivery().state() instanceof SocialProtocol.Badge badge){
+                var actor=peers.get(badge.player());
+                if(actor==null)continue;
+                var latest=ledger.badge(actor.id);
+                presence.directory.advertise(actor.id,actor.handle.epoch(),current(actor)&&latest!=null&&latest.visible());
+                if(social.delivery().recipient()!=null)queueBadge(peers.get(social.delivery().recipient()),badge);
+                else {queueBadge(actor,badge);for(var id:actor.viewers)queueBadge(peers.get(id),badge);}
             }
         }
     }
-    private void notice(Peer peer,UUID source,SocialProtocol.State state){
+    private void queueBadge(Peer peer,SocialProtocol.Badge badge){
         if(peer==null||!current(peer)||!peer.channels.contains(SocialProtocol.STATE_CHANNEL))return;
-        if((state instanceof SocialProtocol.Started||state instanceof SocialProtocol.Stopped)&&peer.channels.contains(STATE_CHANNEL))return;
-        peer.notice(source,state);schedule(peer,false);
+        peer.notice(badge.player(),badge);schedule(peer);
     }
-    private void enqueue(Peer peer,PlaybackLedger.Published value){
-        if(!current(peer)||!supportsState(peer))return;
-        if(!peer.outgoing.offer(value,System.nanoTime())){deferred.increment();return;}
-        schedule(peer,false);
-    }
-    private void schedule(Peer peer,boolean retry){
+    private void schedule(Peer peer){
         if(!current(peer)||!peer.scheduled.compareAndSet(false,true))return;
         var task=peer.player.getScheduler().runDelayed(this,ignored->drain(peer),()->retire(peer),1);
         if(task==null){peer.scheduled.set(false);retire(peer);}
@@ -522,81 +343,31 @@ public final class ToolVisualsEmotesPlugin extends JavaPlugin implements Listene
     private void drain(Peer peer){
         if(!current(peer)){peer.scheduled.set(false);return;}
         capabilities(peer);
-        boolean triedCape=false;
         for(int count=0;count<64;count++){
-            Object control=peer.control();var value=control==null?peer.outgoing.next():null;
-            if(control==null&&(value==null||count%8==7&&peer.cape.outgoing.next()!=null)){
-                var cape=peer.cape.outgoing.next();if(cape==null)break;
-                var source=peers.get(cape.actor());var latest=capes.state(cape.actor());
-                if(!capeSupported(peer)||!capes.receives(peer.id,peer.handle.epoch())){peer.cape.outgoing.sent(cape,System.nanoTime());continue;}
-                if(cape.design()!=null){
-                    if(source==null||latest==null||!source.viewers.contains(peer.id)||!peer.player.canSee(source.player)){peer.cape.outgoing.discard(cape);continue;}
-                    if(latest.epoch()!=cape.epoch()||latest.revision()!=cape.revision()){peer.cape.outgoing.offer(latest,System.nanoTime());continue;}
-                }
-                triedCape=true;
-                if(!capes.send(peer.id,CapeRelay.deliveryBytes(cape),System.nanoTime())){deferred.increment();break;}
-                for(var part:CapeTransferWire.split(cape)){peer.player.sendPluginMessage(this,CapeTransferWire.STATE_CHANNEL,CapeTransferWire.encode(part));sent.increment();}
-                peer.cape.outgoing.sent(cape,System.nanoTime());continue;
-            }
+            Object control=peer.control();
+            if(control==null)break;
             String channel;byte[] bytes;UUID badgeActor=null;boolean badgeVisible=false;
-            if(control instanceof SocialCommandWire.Reply reply){channel=SocialCommandWire.REPLY_CHANNEL;bytes=SocialCommandWire.encode(reply);}
-            else if(control instanceof AccessoryWire.Ack ack){channel=AccessoryWire.ACK_CHANNEL;bytes=AccessoryWire.encode(ack);}
-            else if(control instanceof CapeWire.Ack ack){channel=CapeWire.ACK_CHANNEL;bytes=CapeWire.encode(ack);}
-            else if(control instanceof Reply reply){
-                channel=REPLY_CHANNEL;var current=ledger.snapshot(peer.handle);
-                bytes=PlaybackWire.encode(current==null?reply:new Reply(reply.requestId(),reply.operation(),reply.result(),ledger.registered(peer.handle),current.at(System.nanoTime())));
-            }
-            else if(control instanceof SocialNotice notice){
-                var state=notice.state();
+            if(control instanceof Reply reply){
+                channel=REPLY_CHANNEL;bytes=PlaybackWire.encode(reply);
+            }else{
+                var badge=(SocialProtocol.Badge)control;
                 channel=SocialProtocol.STATE_CHANNEL;
-                if(!(state instanceof SocialProtocol.Badge)&&!visible(peer,notice.source())){peer.sent(control);continue;}
-                if(state instanceof SocialProtocol.Invitation invite&&!visible(peer,invite.sender())){peer.sent(control);continue;}
-                if(state instanceof SocialProtocol.Badge badge){
-                    var latest=ledger.badge(badge.player());var source=peers.get(badge.player());
-                    boolean visible=latest!=null&&latest.visible()&&source!=null&&(peer.id.equals(source.id)||source.viewers.contains(peer.id)&&peer.player.canSee(source.player));
-                    if(!peer.permitsBadge(badge.player(),visible)){peer.sent(control);continue;}
-                    badgeActor=badge.player();badgeVisible=visible;
-                    state=new SocialProtocol.Badge(badge.player(),visible);
-                }else if(state instanceof SocialProtocol.Started started){
-                    if(!visible(peer,started.first())||!visible(peer,started.second())){peer.sent(control);continue;}
-                    var pair=ledger.pair(started.first());
-                    if(pair==null||!pair.id().equals(started.id())){peer.sent(control);continue;}
-                    state=pair.state(System.nanoTime());
-                }
-                bytes=SocialProtocol.encode(state);
+                var latest=ledger.badge(badge.player());var source=peers.get(badge.player());
+                badgeVisible=latest!=null&&latest.visible()&&source!=null
+                        &&(peer.id.equals(source.id)||source.viewers.contains(peer.id)&&peer.player.canSee(source.player));
+                if(!peer.permitsBadge(badge.player(),badgeVisible)){peer.sent(control);continue;}
+                badgeActor=badge.player();
+                bytes=SocialProtocol.encode(new SocialProtocol.Badge(badgeActor,badgeVisible));
             }
-            else {
-                var state=value.at(System.nanoTime());var source=peers.get(state.actor());var latest=ledger.snapshot(new PlaybackLedger.Handle(state.actor(),state.epoch()));
-                if(peer.channels.contains(STATE_CHANNEL)&&state.mode()==Mode.PAIR&&!visible(peer,state.pair().partner())){peer.outgoing.sent(value,System.nanoTime());continue;}
-                if(state.mode()!=Mode.STOPPED&&(source==null||latest==null||latest.state().revision()!=state.revision()||!source.world.equals(peer.world)||!state.actor().equals(peer.id)&&(!source.viewers.contains(peer.id)||!peer.player.canSee(source.player)))){peer.outgoing.sent(value,System.nanoTime());continue;}
-                if(peer.channels.contains(STATE_CHANNEL)){channel=STATE_CHANNEL;bytes=PlaybackWire.encode(state);}
-                else {channel=peer.channels.contains(EmoteWire.EXTENDED_STATE_CHANNEL)?EmoteWire.EXTENDED_STATE_CHANNEL:EmoteWire.STATE_CHANNEL;var legacy=new EmoteWire.State(state.actor(),state.mode()==Mode.SOLO?state.emote():-1,state.mode()==Mode.SOLO?state.ageMillis()/50:0);bytes=EmoteWire.encode(EmoteWire.forRecipient(legacy,channel.equals(EmoteWire.EXTENDED_STATE_CHANNEL)));}
-            }
-            if(!peer.channels.contains(channel)){if(control!=null)peer.sent(control);else peer.outgoing.sent(value,System.nanoTime());continue;}
+            if(!peer.channels.contains(channel)){peer.sent(control);continue;}
             if(limits.delivery(peer.id,System.nanoTime())!=RelayLimits.Delivery.SEND){deferred.increment();break;}
             peer.player.sendPluginMessage(this,channel,bytes);sent.increment();
             if(badgeActor!=null)peer.sentBadge(badgeActor,badgeVisible);
-            if(control!=null)peer.sent(control);else peer.outgoing.sent(value,System.nanoTime());
+            peer.sent(control);
         }
-        drainAccessories(peer);
         drainPresence(peer);
-        if(!triedCape||peer.cape.outgoing.next()==null)capes.idle(peer.id);
-        if(peer.control()==null&&peer.outgoing.next()==null)limits.idle(peer.id);
         peer.scheduled.set(false);
-        if(current(peer)&&peer.pending())schedule(peer,true);else limits.idle(peer.id);
-    }
-    private void cancel(Player player,boolean damage){
-        var peer=peers.get(player.getUniqueId());if(peer==null||!current(peer))return;
-        var expected=ledger.snapshot(peer.handle);
-        route(ledger.cancelExpected(peer.handle,expected==null?null:expected.state(),damage,System.nanoTime()));
-    }
-    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true) public void damage(EntityDamageEvent event){if(event.getEntity() instanceof Player player)cancel(player,true);}
-    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true) public void swing(PlayerAnimationEvent event){cancel(event.getPlayer(),false);}
-    @EventHandler public void death(PlayerDeathEvent event){cancel(event.getEntity(),false);}
-    @EventHandler(priority=EventPriority.MONITOR) public void hidden(PlayerHideEntityEvent event){
-        if(!(event.getEntity() instanceof Player target))return;
-        var peer=peers.get(event.getPlayer().getUniqueId());
-        if(peer!=null&&current(peer))route(ledger.cancelForVisibility(peer.handle,target.getUniqueId(),System.nanoTime()));
+        if(current(peer)&&peer.pending())schedule(peer);else limits.idle(peer.id);
     }
     @EventHandler public void quit(PlayerQuitEvent event){ingress.remove(event.getPlayer().getUniqueId());observers.forget(event.getPlayer().getUniqueId());var peer=peers.get(event.getPlayer().getUniqueId());if(peer!=null&&peer.player==event.getPlayer())retire(peer);}
     private void life(Player player){var peer=peers.get(player.getUniqueId());if(peer!=null&&peer.player==player){retire(peer);attach(player,peer);}}
@@ -611,5 +382,4 @@ public final class ToolVisualsEmotesPlugin extends JavaPlugin implements Listene
         if(source==null||recipient==null)return;
         refreshOwned(source);
     }
-    @EventHandler public void untracking(PlayerUntrackEntityEvent event){var recipient=peers.get(event.getPlayer().getUniqueId());if(recipient!=null){recipient.outgoing.forget(event.getEntity().getUniqueId());recipient.cape.outgoing.forget(event.getEntity().getUniqueId());recipient.accessory.outgoing.forget(event.getEntity().getUniqueId());}}
 }

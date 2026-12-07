@@ -44,6 +44,8 @@ public final class EmoteWheelScreen extends Screen {
         for(var category:EmoteGroup.values())widgets.add(addWidget(new VisualsButton(Math.round(cx-247+category.ordinal()*100),Math.round(cy-224),94,30,tr("group."+category.id),VisualsButton.Kind.CHIP,null,Component.empty(),()->category(category),()->group==category)));
         widgets.add(button(cx-134,cy+220,128,tr("back"),this::onClose));
         widgets.add(button(cx+6,cy+220,128,tr("stop"),()->{Emotes.stop(true);minecraft.gui.setScreen(null);}));
+        widgets.add(button(cx-134,cy+254,268,UiI18n.tr("toolvisuals.cloud.rooms"),
+                ()->minecraft.gui.setScreen(new ru.he3hauka.toolvisuals.client.cloud.CloudScreen(this,true))));
         buttons=List.copyOf(widgets);
     }
     private VisualsButton button(float x,float y,int width,Component label,Runnable action){return addWidget(new VisualsButton(Math.round(x),Math.round(y),width,30,label,VisualsButton.Kind.CHIP,null,Component.empty(),action,null));}
@@ -73,7 +75,7 @@ public final class EmoteWheelScreen extends Screen {
             UiPaint.centered(g,String.format(Locale.ROOT,"%.1f s",emote.duration/20f),cx-64,cy+60,128,20,.7f,palette.muted,visible);
         }else{UiPaint.icon(g,UiPaint.Icon.PLAYER,cx-18,cy-30,36,palette.accentText,visible);UiPaint.centered(g,tr("choose").getString(),cx-74,cy+15,148,22,.78f,palette.muted,visible);}
         boolean sharing=ToolVisualsClient.CONFIG.flag(VisualSetting.EMOTE_SYNC);
-        UiPaint.centered(g,tr(!sharing?"private":Emotes.synchronizedServer(selected<0?null:group.emotes().get(selected))?"shared":"local").getString(),cx-236,cy+190,472,22,.75f,palette.muted,visible);
+        UiPaint.centered(g,tr(!sharing?"private":ru.he3hauka.toolvisuals.client.cloud.CloudVisuals.roomActive()?"shared":"local").getString(),cx-236,cy+190,472,22,.75f,palette.muted,visible);
         for(var button:buttons){UiPaint.rounded(g,button.getX(),button.getY(),button.getWidth(),30,7,UiPaint.alpha(palette.panel,visible));button.frame(palette,visible,elapsed);button.extractRenderState(g,Math.round(x),Math.round(y),partial);}
         g.pose().popMatrix();
     }

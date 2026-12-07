@@ -59,10 +59,19 @@ public final class MiniGamesClient {
     public static boolean ready() { return ToolVisualsClient.CONFIG.active(MINI_GAMES) && supported() && replica != null && replica.ready(); }
     public static boolean busy() { return replica != null && replica.busy(); }
     public static Message room() { return replica == null ? null : replica.room(); }
-    public static GameRound round() { return solo != null ? solo : replica == null ? null : replica.round(); }
+    public static GameRound round() {
+        if (solo != null) return solo;
+        var cloud = CloudMiniGames.round();
+        return cloud != null ? cloud : replica == null ? null : replica.round();
+    }
     public static boolean solo() { return solo != null; }
-    public static int ownTurn() { return solo != null ? 1 : replica == null ? 1 : replica.ownTurn(); }
-    public static boolean canPlay() { var round = round(); return ToolVisualsClient.CONFIG.active(MINI_GAMES) && round != null && round.winner == 0 && round.turn == ownTurn() && (solo != null || ready() && !busy()) && !animating(); }
+    public static int ownTurn() { return solo != null ? 1 : CloudMiniGames.round() != null ? CloudMiniGames.game().seat() : replica == null ? 1 : replica.ownTurn(); }
+    public static boolean canPlay() {
+        var round = round();
+        boolean transportReady = CloudMiniGames.round() != null ? !CloudMiniGames.busy() : ready() && !busy();
+        return ToolVisualsClient.CONFIG.active(MINI_GAMES) && round != null && round.winner == 0
+                && round.turn == ownTurn() && (solo != null || transportReady) && !animating();
+    }
 
     public static void requestOpen() { openRequested = true; }
     public static void open(Screen parent) { Minecraft.getInstance().gui.setScreen(new MiniGameLibraryScreen(parent)); }
@@ -88,11 +97,13 @@ public final class MiniGamesClient {
     public static void move(int first, int second) {
         if (!canPlay()) return;
         if (solo != null) { solo = solo.play(first, second); observe(solo); }
+        else if (CloudMiniGames.round() != null) CloudMiniGames.move(first, second);
         else replica.move(first, second, System.nanoTime());
     }
 
     public static void stop() {
         solo = animated = null; computer = null;
+        CloudMiniGames.leave();
         if (replica != null && supported()) replica.leave(System.nanoTime());
     }
 
@@ -120,6 +131,9 @@ public final class MiniGamesClient {
     private static void tick(Minecraft client) {
         scope(client); if (client.player == null || client.level == null) return;
         long now = System.nanoTime(); boolean enabled = ToolVisualsClient.CONFIG.active(MINI_GAMES);
+        CloudMiniGames.tick(enabled);
+        var cloud = CloudMiniGames.round();
+        if (cloud != null) { solo = null; computer = null; observe(cloud); }
         if (!enabled) {
             solo = animated = null; computer = null;
             if (client.gui.screen() instanceof MiniGamePlayScreen) client.gui.setScreen(null);

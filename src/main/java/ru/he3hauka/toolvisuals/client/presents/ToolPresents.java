@@ -21,6 +21,7 @@ import ru.he3hauka.toolvisuals.client.waypoint.Waypoints;
 import ru.he3hauka.toolvisuals.network.world.WorldContextWire.Area;
 
 import static ru.he3hauka.toolvisuals.client.module.VisualModule.TOOL_PRESENTS;
+import static ru.he3hauka.toolvisuals.client.module.VisualSetting.PRESENTS_SERVER;
 
 public final class ToolPresents {
     private static final PresentProgress PROGRESS = new PresentProgress(FabricLoader.getInstance().getConfigDir().resolve("toolvisuals-presents.json"));
@@ -31,6 +32,7 @@ public final class ToolPresents {
     private static List<Present> route = List.of();
     private static CompletableFuture<List<Present>> planning;
     private static String context = "";
+    private static PresentCatalog catalog;
     private static Area area = Area.OTHER;
     private static ClientLevel level;
     private static Vec3 origin;
@@ -51,10 +53,14 @@ public final class ToolPresents {
 
     public static List<Present> route() {
         var client = Minecraft.getInstance();
-        return active() && context(client).equals(context) && area == PresentWorld.area(client) && level == client.level ? route : List.of();
+        return catalog != null && catalog == selection() && active() && context(client).equals(context)
+                && area == PresentWorld.area(client) && level == client.level ? route : List.of();
     }
-    public static int collected() { return context.isEmpty() ? 0 : PROGRESS.collected(context).size(); }
-    public static boolean spawnComplete() { return !context.isEmpty() && PresentCatalog.spawnComplete(PROGRESS.collected(context)); }
+    public static PresentCatalog selection() {
+        return PresentCatalog.selected((int) ToolVisualsClient.CONFIG.value(PRESENTS_SERVER));
+    }
+    public static int collected(PresentCatalog selected) { return PROGRESS.collected(selected, context).size(); }
+    public static boolean spawnComplete(PresentCatalog selected) { return selected.spawnComplete(PROGRESS.collected(selected, context)); }
     public static Area area() { return PresentWorld.area(Minecraft.getInstance()); }
 
     private static String accountContext(Minecraft client) {
@@ -69,9 +75,10 @@ public final class ToolPresents {
 
     public static void tick(Minecraft client) {
         String current = context(client);
+        PresentCatalog selected = selection();
         Area currentArea = current.isEmpty() ? Area.OTHER : PresentWorld.area(client);
-        if (!current.equals(context) || area != currentArea || level != client.level) {
-            context = current; area = currentArea; level = client.level;
+        if (!current.equals(context) || catalog != selected || area != currentArea || level != client.level) {
+            context = current; catalog = selected; area = currentArea; level = client.level;
             route = List.of(); origin = null; revision++;
         }
         if (!ReplayScope.active())
@@ -83,12 +90,13 @@ public final class ToolPresents {
             }
             planning = null;
         }
-        if (context.isEmpty()) return;
-        JOURNEY.travel(area, PROGRESS.collected(context), () -> sendArenaCommand(client));
-        if (area == Area.OTHER || planning != null) return;
+        if (context.isEmpty() || catalog == null || area == Area.OTHER) return;
+        var collected = PROGRESS.collected(catalog, context);
+        JOURNEY.travel(catalog, area, collected, () -> sendArenaCommand(client));
+        if (catalog.points(area).isEmpty() || planning != null) return;
         if (origin != null && (++ticks < 100 || client.player.position().distanceToSqr(origin) < 16 * 16)) return;
         origin = client.player.position(); ticks = 0;
-        var remaining = PresentCatalog.remaining(area, PROGRESS.collected(context));
+        var remaining = catalog.remaining(area, collected);
         if (remaining.isEmpty()) { route = List.of(); return; }
         var start = origin;
         plannedRevision = revision;
@@ -105,25 +113,29 @@ public final class ToolPresents {
 
     public static void clicked(BlockPos position) {
         var client = Minecraft.getInstance();
-        if (!active() || !context(client).equals(context) || client.player.isSpectator()
+        if (catalog == null || catalog != selection() || !active() || !context(client).equals(context)
+                || area != PresentWorld.area(client) || level != client.level || client.player.isSpectator()
                 || !client.level.getWorldBorder().isWithinBounds(position) || !client.player.isWithinBlockInteractionRange(position, 0)) return;
-        var present = PresentCatalog.at(PresentWorld.area(client), position.getX(), position.getY(), position.getZ());
+        var present = catalog.at(area, position.getX(), position.getY(), position.getZ());
         if (present == null) return;
         try {
-            if (!PROGRESS.collect(context, present)) return;
+            if (!PROGRESS.collect(catalog, context, present)) return;
             route = route.stream().filter(point -> point.id() != present.id()).toList();
             origin = null; revision++;
-            ChatMessages.notice("presents.collected", present.id(), collected(), PresentCatalog.ALL.size());
+            ChatMessages.notice("presents.collected", present.id(), collected(catalog), catalog.all.size());
         } catch (IOException | IllegalArgumentException error) {
             ChatMessages.notice("presents.save_error");
         }
     }
 
     public static void reset() {
-        if (!active() || context.isEmpty()) { ChatMessages.notice("presents.spawn_only"); return; }
+        var selected = selection();
+        if (selected == null) { ChatMessages.notice("presents.choose_server"); return; }
+        String current = context(Minecraft.getInstance());
+        if (!active() || current.isEmpty()) { ChatMessages.notice("presents.spawn_only"); return; }
         try {
-            PROGRESS.reset(context); origin = null; revision++; route = List.of();
-            JOURNEY.scope(null, "");
+            PROGRESS.reset(selected, current); origin = null; revision++; route = List.of();
+            if (!selected.arena.isEmpty()) JOURNEY.scope(null, "");
             ChatMessages.notice("presents.reset_done");
         } catch (IOException error) { ChatMessages.notice("presents.save_error"); }
     }

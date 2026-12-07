@@ -91,7 +91,9 @@ public enum VisualModule {
     AUTO_LOSE("AutoLose", ModuleCategory.PLAYER),
     AMBIENCE("Ambience", ModuleCategory.WORLD),
     KRYPTON_OPTIMIZATION("KryptonOptimization", ModuleCategory.RENDER),
-    TICK_SYNC("TickSync", ModuleCategory.PLAYER);
+    TICK_SYNC("TickSync", ModuleCategory.PLAYER),
+    SMART_AIM("SmartAim", ModuleCategory.PLAYER),
+    SHIELD_STATUS("ShieldStatus", ModuleCategory.HUD);
 
     public final String title;
     public final String id;

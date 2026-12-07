@@ -1,0 +1,52 @@
+{
+  "repository": "https://github.com/googlefonts/googlesans",
+  "revision": "5c8f512c5fb42a7be099b951a7c097f96209c78e",
+  "release": "v14.000",
+  "archive": "https://github.com/googlefonts/googlesans/releases/download/v14.000/GoogleSans-v14.000.zip",
+  "archive_sha256": "d338f0e74f5eabead86a85b87edf4cc50cd6561196dbe173d1db4139e95b3ca7",
+  "files": [
+    {
+      "file": "GoogleSans-Regular.ttf",
+      "resource": "google-sans-regular.ttf",
+      "sha256": "2ab1f257d8c87bd7a376fc8504238fd0ffbc435d7605907196db31a1867cb59e",
+      "bytes": 2190444,
+      "weight": 400,
+      "source_entry": "build/GoogleSans/static/GoogleSans-Regular.ttf",
+      "source_sha256": "2ab1f257d8c87bd7a376fc8504238fd0ffbc435d7605907196db31a1867cb59e",
+      "derived": false,
+      "axes": null,
+      "static_stat_weight": null
+    },
+    {
+      "file": "GoogleSans-Medium.ttf",
+      "resource": "google-sans-medium.ttf",
+      "sha256": "1c87b72912ef81b48ab4852976f3d5bf75c7205e0a58a97ffca947d171c722a7",
+      "bytes": 2232604,
+      "weight": 500,
+      "source_entry": "build/GoogleSans/static/GoogleSans-Medium.ttf",
+      "source_sha256": "1c87b72912ef81b48ab4852976f3d5bf75c7205e0a58a97ffca947d171c722a7",
+      "derived": false,
+      "axes": null,
+      "static_stat_weight": null
+    },
+    {
+      "file": "GoogleSans-SemiBold.ttf",
+      "resource": "google-sans-semibold.ttf",
+      "sha256": "b733afc1637dd565d5033e51d3d854ecbbeb5e7d96f6da7071811da4d6a70af8",
+      "bytes": 2474172,
+      "weight": 600,
+      "source_entry": "build/GoogleSans/variable/GoogleSans[GRAD,opsz,wght].ttf",
+      "source_sha256": "d0a87d835a944b8b40d0e82a5651bb59ab97b936a2aeed5946eb57e7b2a3a90a",
+      "derived": true,
+      "axes": {
+        "opsz": 18,
+        "wght": 600,
+        "GRAD": 0
+      },
+      "static_stat_weight": 600
+    }
+  ],
+  "fonttools_version": "4.67.0",
+  "license_source": "https://github.com/google/fonts/blob/main/ofl/googlesans/OFL.txt",
+  "license_sha256": "2b75ef20f13d83a7514aee452c4782c20cdc9ff2dee17600f44d37a06d4fb958"
+}

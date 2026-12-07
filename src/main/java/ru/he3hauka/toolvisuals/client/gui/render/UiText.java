@@ -8,6 +8,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 import org.joml.Vector2f;
 import ru.he3hauka.toolvisuals.client.gui.text.TextRasterSizing;
+import ru.he3hauka.toolvisuals.client.gui.text.DistanceFont;
 import ru.he3hauka.toolvisuals.client.gui.text.UiTextStyle;
 import ru.he3hauka.toolvisuals.client.nameprotect.NameProtect;
 
@@ -33,7 +34,8 @@ final class UiText {
     }
 
     static float width(GuiGraphicsExtractor graphics,String text,float scale,UiTextStyle style) {
-        return UiTextRasterizer.metrics(15,style).width(NameProtect.text(text))*scale;
+        text=NameProtect.text(text);float width=DistanceFont.get(style).width(text);
+        return (Float.isFinite(width)?width*15/DistanceFont.EM:UiTextRasterizer.metrics(15,style).width(text))*scale;
     }
 
     static float centeredBaseline(GuiGraphicsExtractor graphics, float y, float height, float scale) {
@@ -64,6 +66,7 @@ final class UiText {
     private static void drawBaseline(GuiGraphicsExtractor graphics,String text,float x,float baseline,float scale,int color,UiTextStyle style,DoubleToIntFunction colors) {
         text = NameProtect.text(text);
         if (text.isEmpty()||!Float.isFinite(scale)||scale<=0) return;
+        if(DistanceText.draw(graphics,text,x,baseline,scale,color,style,colors))return;
         int pixels=pixels(graphics,scale);
         float density=TextRasterSizing.rasterDensity(pixels,scale);
         Key key=new Key(text,pixels,style);

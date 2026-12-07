@@ -17,5 +17,10 @@ public final class UiPipelines {
             .withFragmentShader(Identifier.parse("toolvisuals:core/ui_raster_text"))
             .build();
 
+    public static final RenderPipeline DISTANCE_TEXT=RenderPipeline.builder(RenderPipelinesAccessor.toolvisuals$guiTexturedSnippet())
+            .withLocation(Identifier.parse("toolvisuals:pipeline/ui_distance_text"))
+            .withVertexShader(RenderPipelines.GUI_TEXTURED.getVertexShader())
+            .withFragmentShader(Identifier.parse("toolvisuals:core/ui_distance_text"))
+            .build();
     private UiPipelines() {}
 }

@@ -30,6 +30,8 @@ import ru.he3hauka.toolvisuals.client.optimization.geometry.UnitCircle;
 import ru.he3hauka.toolvisuals.client.optimization.scene.NearbyEntities;
 import ru.he3hauka.toolvisuals.client.presents.ToolPresents;
 import ru.he3hauka.toolvisuals.client.projectile.ProjectilePrediction;
+import ru.he3hauka.toolvisuals.client.pvp.ShieldStatus;
+import ru.he3hauka.toolvisuals.client.pvp.SmartAim;
 import ru.he3hauka.toolvisuals.client.render.CustomHitboxes;
 import ru.he3hauka.toolvisuals.client.render.blockoverlay.BlockOverlay;
 import ru.he3hauka.toolvisuals.client.render.filter.NoRender;
@@ -70,6 +72,8 @@ public final class VisualWorld {
     }
 
     public static void tick(Minecraft client) {
+        SmartAim.tick(client);
+        ShieldStatus.tick(client);
         if (level != client.level || client.player == null) {
             level = client.level; BUBBLES.clear(); frame = new Frame(LineMesh.Snapshot.EMPTY, null);
         }
@@ -94,6 +98,7 @@ public final class VisualWorld {
     }
     private static void extractFrame(LevelRenderState state) {
         WorldLabels.extract(state);
+        SmartAim.extract(state);
         WorldEffects.extract(state);
         var client = Minecraft.getInstance();
         var config = ToolVisualsClient.CONFIG;

@@ -9,6 +9,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Items;
 import ru.he3hauka.toolvisuals.client.*;
 import ru.he3hauka.toolvisuals.client.animation.EffectTime;
+import ru.he3hauka.toolvisuals.client.cloud.PublicCosmetics;
 import ru.he3hauka.toolvisuals.client.animation.PlaybackClient;
 import ru.he3hauka.toolvisuals.client.cosmetic.accessory.animation.*;
 import ru.he3hauka.toolvisuals.client.cosmetic.accessory.network.AccessoryPayload;
@@ -59,8 +60,8 @@ public final class AccessoryClient {
         if(reconnect){connection=player=world=null;sequence=0;}
     }
     public static boolean shared(){return available()&&confirmed&&pending==null;}
-    public static AccessoryLook look(UUID actor){var client=Minecraft.getInstance();if(client.player==null)return null;if(actor.equals(client.player.getUUID()))return ToolVisualsClient.CONFIG.accessories();var state=REMOTE.state(actor);return state==null?null:state.design();}
-    public static boolean available(){return PlaybackClient.available()&&ClientPlayNetworking.canSend(AccessoryPayload.Request.TYPE);}
+    public static AccessoryLook look(UUID actor){var client=Minecraft.getInstance();if(client.player==null)return null;if(actor.equals(client.player.getUUID()))return ToolVisualsClient.CONFIG.accessories();if(PublicCosmetics.supported(client))return PublicCosmetics.accessory(client,actor);var state=REMOTE.state(actor);return state==null?null:state.design();}
+    public static boolean available(){return !PublicCosmetics.supported(Minecraft.getInstance())&&PlaybackClient.available()&&ClientPlayNetworking.canSend(AccessoryPayload.Request.TYPE);}
     private static void scope(Minecraft client){
         if(connection!=client.getConnection()){reset(true);connection=client.getConnection();}
         if(player!=client.player||world!=client.level||epoch!=PlaybackClient.epoch()||!Objects.equals(server,PlaybackClient.server())){
@@ -91,7 +92,7 @@ public final class AccessoryClient {
         if(!config.flag(own?COSMETIC_SELF:COSMETIC_OTHERS))return null;
         double distance=actor.distanceToSqr(client.player),range=config.value(COSMETIC_DISTANCE);
         if(!own&&distance>range*range)return null;
-        var remote=REMOTE.state(actor.getUUID());var look=own?config.accessories():remote==null?null:remote.design();
+        var look=look(actor.getUUID());
         if(look==null||look.empty())return null;
         boolean backVisible=!(config.flag(COSMETIC_HIDE_ELYTRA)&&state.chestEquipment.is(Items.ELYTRA));
         double time=EffectTime.at(client.level.getGameTime(),partial)/20;

@@ -1,11 +1,11 @@
 package ru.he3hauka.toolvisuals.client.gui.text;
 
 public enum UiTextStyle {
-    REGULAR(1f), MENU(1f), BRAND(2f);
+    REGULAR("Regular"), MENU("Medium"), BRAND("SemiBold");
 
-    public final float weight;
+    public final String face;
 
-    UiTextStyle(float weight) {
-        this.weight=weight;
+    UiTextStyle(String face) {
+        this.face=face;
     }
 }

@@ -26,7 +26,8 @@ public final class MiniGameLibraryScreen extends VisualEditorScreen {
         for (var kind : GameKind.values()) button(26 + kind.id * 240, 288, 216, 34, text("select"), null, () -> selected = kind, () -> selected == kind);
         solo = button(26, 348, 216, 36, text("solo"), UiPaint.Icon.PLAYER, () -> MiniGamesClient.startSolo(selected), null);
         multiplayer = button(266, 348, 216, 36, text("multiplayer"), UiPaint.Icon.WORLD, () -> {
-            ToolVisualsClient.CONFIG.setActive(MINI_GAMES, true); MiniGamesClient.stop(); minecraft.gui.setScreen(new MiniGameOpponentsScreen(this, selected));
+            ToolVisualsClient.CONFIG.setActive(MINI_GAMES, true);
+            minecraft.gui.setScreen(new CloudMiniGameScreen(this, selected));
         }, null);
         resume = button(506, 348, 106, 36, text("resume"), UiPaint.Icon.ARROW, () -> {
             if (MiniGamesClient.round() != null) minecraft.gui.setScreen(new MiniGamePlayScreen(this));
@@ -43,7 +44,8 @@ public final class MiniGameLibraryScreen extends VisualEditorScreen {
             MiniGamePaint.preview(g, kind, x + 10, py + 158, palette);
             UiPaint.centered(g, text("short." + kind.key).getString(), x + 8, py + 246, 200, 20, .72f, palette.muted, 1);
         }
-        String status = minecraft.player == null ? "join_world" : !ToolVisualsClient.CONFIG.active(MINI_GAMES) ? "disabled_hint" : !MiniGamesClient.supported() ? "server_required" : MiniGamesClient.ready() ? "online_hint" : "connecting";
+        String status = minecraft.player == null ? "join_world" : !ToolVisualsClient.CONFIG.active(MINI_GAMES)
+                ? "disabled_hint" : ru.he3hauka.toolvisuals.client.minigame.CloudMiniGames.connected() ? "cloud_ready" : "cloud_room_hint";
         UiPaint.centered(g, text(status).getString(), px + 26, py + 405, 708, 24, .77f, palette.muted, 1);
         resume.active = MiniGamesClient.round() != null;
         solo.active = multiplayer.active = minecraft.player != null;

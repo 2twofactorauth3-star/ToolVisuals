@@ -21,10 +21,10 @@ public final class PresentJourney {
         }
     }
 
-    public boolean travel(Area area, Set<Integer> collected, BooleanSupplier send) {
+    public boolean travel(PresentCatalog catalog, Area area, Set<Integer> collected, BooleanSupplier send) {
         if (context.isEmpty() || connection == null || sent || area != Area.SPAWN
-                || !PresentCatalog.spawnComplete(collected)
-                || PresentCatalog.ARENA.stream().allMatch(point -> collected.contains(point.id()))) return false;
+                || catalog.arena.stream().allMatch(point -> collected.contains(point.id()))
+                || !catalog.spawnComplete(collected)) return false;
         if (!send.getAsBoolean()) return false;
         sent = true;
         return true;

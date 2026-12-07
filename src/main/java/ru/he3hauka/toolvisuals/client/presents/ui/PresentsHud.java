@@ -10,7 +10,6 @@ import ru.he3hauka.toolvisuals.client.gui.surface.UiPalette;
 import ru.he3hauka.toolvisuals.client.hud.layout.HudElement;
 import ru.he3hauka.toolvisuals.client.hud.layout.HudPlacement;
 import ru.he3hauka.toolvisuals.client.localization.UiI18n;
-import ru.he3hauka.toolvisuals.client.presents.PresentCatalog;
 import ru.he3hauka.toolvisuals.client.presents.ToolPresents;
 import ru.he3hauka.toolvisuals.network.world.WorldContextWire.Area;
 
@@ -22,12 +21,18 @@ public final class PresentsHud {
     public static void draw(GuiGraphicsExtractor g, UiPalette palette) {
         if (!ToolPresents.active() || !ToolVisualsClient.CONFIG.flag(PRESENTS_HUD)) return;
         var client = Minecraft.getInstance();
+        var catalog = ToolPresents.selection();
+        var area = ToolPresents.area();
+        if (catalog != null && catalog.points(area).isEmpty()) return;
         var route = ToolPresents.route();
-        String title = "ToolPresents  " + ToolPresents.collected() + "/" + PresentCatalog.ALL.size();
+        int collected = catalog == null ? 0 : ToolPresents.collected(catalog);
+        String title = catalog == null ? "ToolPresents" : PRESENTS_SERVER
+                .formatted(ToolVisualsClient.CONFIG.value(PRESENTS_SERVER)).getString() + "  " + collected + "/" + catalog.all.size();
         String targetKey;
-        if (ToolPresents.collected() == PresentCatalog.ALL.size()) targetKey = "complete";
-        else if (ToolPresents.area() == Area.ARENA && !ToolPresents.spawnComplete()) targetKey = "spawn_required";
-        else if (ToolPresents.area() == Area.SPAWN && ToolPresents.spawnComplete()) targetKey = "arena_pending";
+        if (catalog == null) targetKey = "choose_server";
+        else if (collected == catalog.all.size()) targetKey = "complete";
+        else if (area == Area.ARENA && !ToolPresents.spawnComplete(catalog)) targetKey = "spawn_required";
+        else if (area == Area.SPAWN && !catalog.arena.isEmpty() && ToolPresents.spawnComplete(catalog)) targetKey = "arena_pending";
         else targetKey = route.isEmpty() ? "planning" : "next";
         String target = UiI18n.tr("toolvisuals.presents." + targetKey, route.isEmpty() ? 0 : route.getFirst().id()).getString();
         String details = "";

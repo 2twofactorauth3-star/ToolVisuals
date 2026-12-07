@@ -44,6 +44,7 @@ public final class MiniGamePlayScreen extends VisualEditorScreen {
     }
 
     private String opponent() {
+        if (ru.he3hauka.toolvisuals.client.minigame.CloudMiniGames.round() != null) return text("cloud_partner").getString();
         var room = MiniGamesClient.room(); if (room == null) return "";
         return SocialClient.name(MiniGamesClient.ownTurn() == 1 ? room.second() : room.first());
     }

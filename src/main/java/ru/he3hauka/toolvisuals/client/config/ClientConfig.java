@@ -70,6 +70,7 @@ public final class ClientConfig {
     private volatile boolean enabled;
     private int menuBindingVersion;
     private boolean lightTheme;
+    private MenuAppearance menuAppearance = MenuAppearance.DEFAULT;
     private boolean customTitleMenu;
     private volatile ChatSize chatSize=ChatSize.DEFAULT;
     public ChatSize chatSize(){return chatSize;}
@@ -288,6 +289,15 @@ public final class ClientConfig {
     public boolean lightTheme() {
         return lightTheme;
     }
+
+    public MenuAppearance menuAppearance() {
+        return menuAppearance;
+    }
+
+    public void setMenuAppearance(MenuAppearance appearance) {
+        menuAppearance = Objects.requireNonNull(appearance);
+        save();
+    }
     public UiLanguage language() { return language; }
     public void setLanguage(UiLanguage language) { this.language = Objects.requireNonNull(language); save(); }
 
@@ -377,6 +387,7 @@ public final class ClientConfig {
             enabled = saved.noRenderEnabled;
             menuBindingVersion = Math.max(0, saved.menuBindingVersion);
             lightTheme = saved.lightTheme;
+            if (saved.menuAppearance != null) menuAppearance = saved.menuAppearance;
             customTitleMenu=saved.customTitleMenu;
             chatSize=saved.chatSize==null?ChatSize.DEFAULT:saved.chatSize;
             hudEditorToolbar=saved.hudEditorToolbar==null?new HudPosition(50,98):new HudPosition(saved.hudEditorToolbar.x,saved.hudEditorToolbar.y);
@@ -429,6 +440,7 @@ public final class ClientConfig {
             menuBindingVersion = parsed.menuBindingVersion; language = parsed.language; nickname = parsed.nickname;
             hudEditorToolbar=parsed.hudEditorToolbar;
             customTitleMenu=parsed.customTitleMenu;
+            menuAppearance=parsed.menuAppearance;
             history.reset(historyState());
             revision++;
         } catch (IOException | RuntimeException exception) {
@@ -464,6 +476,7 @@ public final class ClientConfig {
         saved.noRenderEnabled = enabled; saved.menuBindingVersion = menuBindingVersion;
         saved.hudEditorToolbar=hudEditorToolbar;
         saved.lightTheme = lightTheme; saved.uiLanguage = language.id; saved.nickname = nickname; saved.protectedName = protectedName;
+        saved.menuAppearance = menuAppearance;
         saved.customTitleMenu=customTitleMenu;
         saved.chatSize=chatSize;
         saved.hidden = new LinkedHashSet<>(); saved.modules = new LinkedHashSet<>(); saved.moduleDefaultsVersion = ConfigMigrations.VERSION;

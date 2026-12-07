@@ -108,8 +108,10 @@ public final class SocialClient {
     }
     public static boolean badgeVisible(UUID player) {
         var client = Minecraft.getInstance();
-        return ToolVisualsClient.CONFIG.active(CLIENT_BADGE)
-                && (BADGES.contains(player) || client.player != null && client.player.getUUID().equals(player));
+        if (!ToolVisualsClient.CONFIG.active(CLIENT_BADGE)) return false;
+        if (client.player != null && client.player.getUUID().equals(player)) return true;
+        var published = ru.he3hauka.toolvisuals.client.cloud.PublicCosmetics.badge(client, player);
+        return published == null ? BADGES.contains(player) : published;
     }
     public static void tick(Minecraft client) {
         scope(client);
