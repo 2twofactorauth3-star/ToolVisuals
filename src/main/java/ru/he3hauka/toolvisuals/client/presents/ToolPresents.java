@@ -135,7 +135,7 @@ public final class ToolPresents {
         if (!active() || current.isEmpty()) { ChatMessages.notice("presents.spawn_only"); return; }
         try {
             PROGRESS.reset(selected, current); origin = null; revision++; route = List.of();
-            if (!selected.arena.isEmpty()) JOURNEY.scope(null, "");
+            JOURNEY.reset(selected);
             ChatMessages.notice("presents.reset_done");
         } catch (IOException error) { ChatMessages.notice("presents.save_error"); }
     }
