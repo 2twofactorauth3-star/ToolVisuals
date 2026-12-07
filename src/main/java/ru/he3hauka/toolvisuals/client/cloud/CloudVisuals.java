@@ -138,10 +138,11 @@ public final class CloudVisuals {
     }
 
     public static void tick(Minecraft client) {
-        if (stream == null) return;
-        if (stream.expired()) { disconnect(); status = "expired"; return; }
         boolean loaded = client.level != null && client.player != null && client.getConnection() != null
                 && !ReplayScope.active() && !(client.gui.screen() instanceof ReplayViewerScreen);
+        AnonymousActivity.report(client, loaded);
+        if (stream == null) return;
+        if (stream.expired()) { disconnect(); status = "expired"; return; }
         Object world = loaded ? client.level : null;
         Object handler = loaded ? client.getConnection() : null;
         boolean changed = level != world || connection != handler;

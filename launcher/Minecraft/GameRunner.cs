@@ -47,6 +47,7 @@ public sealed class GameRunner(LauncherPaths paths, LauncherLog log)
         foreach (string argument in LaunchRules.Arguments(game.Version.GetProperty("arguments").GetProperty("game"), variables)) info.ArgumentList.Add(argument);
         if (game.Fabric.TryGetProperty("arguments", out var fabricArgs) && fabricArgs.TryGetProperty("game", out var extras))
             foreach (string argument in LaunchRules.Arguments(extras, variables)) info.ArgumentList.Add(argument);
+        await LaunchActivity.PrepareAsync(info, token).ConfigureAwait(false);
         token.ThrowIfCancellationRequested();
         var process = Process.Start(info) ?? throw new IOException("Could not start Minecraft");
         try { lease.MarkGame(process); }

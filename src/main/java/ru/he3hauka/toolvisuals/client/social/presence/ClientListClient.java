@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.client.Minecraft;
 import ru.he3hauka.toolvisuals.client.ToolVisualsClient;
 import ru.he3hauka.toolvisuals.client.animation.PlaybackClient;
+import ru.he3hauka.toolvisuals.client.cloud.NearbyClients;
 import ru.he3hauka.toolvisuals.client.cloud.PublicCosmetics;
 import ru.he3hauka.toolvisuals.client.optimization.hud.PlayerRoster;
 import ru.he3hauka.toolvisuals.client.social.SocialClient;
@@ -99,6 +100,7 @@ public final class ClientListClient {
                 else if (Boolean.FALSE.equals(badge)) players.remove(id);
             }
         }
+        players.addAll(NearbyClients.visible(client));
         if (!players.equals(nearby)) nearby = Set.copyOf(players);
     }
 

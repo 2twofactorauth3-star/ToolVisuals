@@ -30,7 +30,7 @@ final class VisualsIdentity {
     private final KeyPair key;
     private final JsonObject jwtHeader;
     private final String thumbprint;
-    private final String runId = random();
+    private final String runId = AnonymousActivity.runId();
     private volatile String nonce;
     private String sessionId;
     private String gameToken;

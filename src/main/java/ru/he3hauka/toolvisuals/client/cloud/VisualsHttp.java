@@ -14,7 +14,7 @@ import java.util.concurrent.TimeUnit;
 final class VisualsHttp {
     static final String BASE = "https://toolrise.space/api/visuals-sync/v1";
     static final HttpClient CLIENT = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
-    record Reply(int status, String etag, String nonce, byte[] bytes) {
+    record Reply(int status, String etag, String nonce, boolean nearbySupported, byte[] bytes) {
         JsonObject json() {
             return JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8)).getAsJsonObject();
         }
@@ -30,7 +30,8 @@ final class VisualsHttp {
         try {
             var response = call.get(9, TimeUnit.SECONDS);
             return new Reply(response.statusCode(), response.headers().firstValue("ETag").orElse(null),
-                    response.headers().firstValue("DPoP-Nonce").orElse(null), response.body());
+                    response.headers().firstValue("DPoP-Nonce").orElse(null),
+                    response.headers().firstValue("X-Visuals-Nearby").filter("1"::equals).isPresent(), response.body());
         } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException error) {
             call.cancel(true);
             throw new IOException("Visuals response unavailable", error);
