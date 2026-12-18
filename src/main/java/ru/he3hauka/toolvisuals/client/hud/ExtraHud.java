@@ -20,6 +20,9 @@ import net.minecraft.world.entity.LivingEntity;
 import ru.he3hauka.toolvisuals.client.ToolVisualsClient;
 import ru.he3hauka.toolvisuals.client.gui.animation.Motion;
 import ru.he3hauka.toolvisuals.client.gui.render.UiPaint;
+import ru.he3hauka.toolvisuals.client.hud.layout.HudPanels;
+import ru.he3hauka.toolvisuals.client.hud.layout.HudStyle;
+import ru.he3hauka.toolvisuals.client.gui.text.UiTextStyle;
 import ru.he3hauka.toolvisuals.client.gui.surface.UiPalette;
 import ru.he3hauka.toolvisuals.client.hud.layout.HudElement;
 import ru.he3hauka.toolvisuals.client.hud.layout.HudPlacement;
@@ -129,14 +132,16 @@ public final class ExtraHud {
             targetStats = String.format(Locale.ROOT, "%.1f / %.1f  ·  %.1f m", lastTarget.getHealth(), lastTarget.getMaxHealth(), lastTarget.distanceTo(client.player));
         }
         float absorption = Math.clamp(lastTarget.getAbsorptionAmount() / Math.max(1, lastTarget.getMaxHealth()), 0, 1);
-        float w = Math.clamp(57+Math.max(UiPaint.textWidth(g,targetName,.9f),UiPaint.textWidth(g,targetStats,.72f)),180,248);
+        boolean styled=HudPanels.style(HudElement.TARGET).preset()!=HudStyle.Preset.CLASSIC;
+        var titleStyle=styled?UiTextStyle.BRAND:UiTextStyle.REGULAR;
+        float w = Math.clamp(57+Math.max(UiPaint.textWidth(g,targetName,.9f,titleStyle),UiPaint.textWidth(g,targetStats,.72f)),180,248);
         float h = absorption>0?58:54;
         float x = x(g, scale, w, TARGET_HUD_X), y = y(g, scale, h, TARGET_HUD_Y);
         HudPlacement.place(g, HudElement.TARGET, x, y, w, h);
-        UiPaint.rounded(g, x, y, w, h, 7, UiPaint.alpha(p.hudPanel, opacity));
+        HudPanels.panel(g, x, y, w, h, 7, UiPaint.alpha(p.hudPanel, opacity));
         UiPaint.rounded(g, x + 6, y + (h-36)/2, 36, 36, 7, UiPaint.alpha(p.hover, opacity));
         TargetPortrait.draw(g, lastTarget, x + 7, y + (h-34)/2, 34,opacity);
-        UiPaint.baseline(g,UiPaint.fit(g,Component.literal(targetName),w-57,.9f),x+49,UiPaint.textBaseline(g,y+5,19,.9f),.9f,p.text,opacity);
+        UiPaint.baseline(g,UiPaint.fit(g,Component.literal(targetName),w-57,.9f,titleStyle),x+49,UiPaint.textBaseline(g,y+5,19,.9f),.9f,p.text,opacity,titleStyle);
         UiPaint.baseline(g,UiPaint.fit(g,Component.literal(targetStats),w-57,.72f),x+49,UiPaint.textBaseline(g,y+24,17,.72f),.72f,p.muted,opacity);
         float progress = health.step(Math.clamp(lastTarget.getHealth() / Math.max(1, lastTarget.getMaxHealth()), 0, 1), dt, 12);
         UiPaint.rounded(g, x + 49, y + 46, w - 57, 3, 1.5f, UiPaint.alpha(p.track, opacity));
@@ -156,7 +161,7 @@ public final class ExtraHud {
             if (i > 4 && !config.flag(KEYS_MOUSE)) break;
             float press = keys[i].step(bindings[i].isDown() ? 1 : 0, dt, 22);
             var b = KEY_BOUNDS[i];
-            UiPaint.rounded(g, x + b[0], y + b[1], b[2], b[3], 5, UiPalette.mix(p.hudPanel, p.accent, press * .75f));
+            HudPanels.panel(g, x + b[0], y + b[1], b[2], b[3], 5, UiPalette.mix(p.hudPanel, p.accent, press * .75f));
             String label = bindings[i].getTranslatedKeyMessage().getString();
             if (i < 4 && bindings[i].matches(InputConstants.Type.KEYBOARD.getOrCreate(MOVEMENT_KEYS[i]))) label = "WASD".substring(i, i + 1);
             if (i == 4 && bindings[i].matches(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_SPACE))) label = "SPACE";
@@ -179,7 +184,9 @@ public final class ExtraHud {
         float scale = begin(g, POTION_SCALE);
         boolean icons = ToolVisualsClient.CONFIG.flag(POTION_ICONS),time = ToolVisualsClient.CONFIG.flag(POTION_SECONDS);
         var heading=UiI18n.tr("toolvisuals.hud.effects");
-        float w=UiPaint.textWidth(g,heading.getString(),.82f)+16;
+        boolean styled=HudPanels.style(HudElement.POTIONS).preset()!=HudStyle.Preset.CLASSIC;
+        var headingStyle=styled?UiTextStyle.BRAND:UiTextStyle.REGULAR;
+        float w=UiPaint.textWidth(g,heading.getString(),.82f,headingStyle)+(styled?44:16);
         for(var effect:effects)w=Math.max(w,16+(icons?21:0)+UiPaint.textWidth(g,effect.title,.75f)
                 +(time?8+UiPaint.textWidth(g,effect.duration,.72f):0));
         w=Math.clamp(w,100,240);
@@ -187,8 +194,12 @@ public final class ExtraHud {
         float h=24+count*rowHeight+3;
         float x = x(g, scale, w, POTION_X), y = y(g, scale, h, POTION_Y);
         HudPlacement.place(g, HudElement.POTIONS, x, y, w, h);
-        UiPaint.rounded(g, x, y, w, h, 7, p.hudPanel);
-        UiPaint.baseline(g,heading.getString(),x+8,UiPaint.textBaseline(g,y,24,.82f),.82f,p.accentText,1);
+        HudPanels.panel(g, x, y, w, h, 7, p.hudPanel);
+        UiPaint.baseline(g,heading.getString(),x+8,UiPaint.textBaseline(g,y,24,.82f),.82f,p.accentText,1,headingStyle);
+        if(styled) {
+            UiPaint.rounded(g,x+w-28,y+4,20,16,6,p.selected);
+            UiPaint.centered(g,Integer.toString(count),x+w-28,y+4,20,16,.68f,p.accentText,1);
+        }
         for (int i = 0; i < count; i++) {
             var effect = effects.get(i);
             float row=y+24+i*rowHeight,tx=x+8+(icons?21:0);
@@ -197,7 +208,7 @@ public final class ExtraHud {
             UiPaint.baseline(g,UiPaint.fit(g,Component.literal(effect.title),x+w-8-tx-(time?durationWidth+8:0),.75f),tx,
                     UiPaint.textBaseline(g,row,rowHeight,.75f),.75f,effect.beneficial ? p.text : 0xffff879c,1);
             if (time) {
-                UiPaint.baseline(g,effect.duration,x+w-8-durationWidth,UiPaint.textBaseline(g,row,rowHeight,.72f),.72f,p.muted,1);
+                UiPaint.baseline(g,effect.duration,x+w-8-durationWidth,UiPaint.textBaseline(g,row,rowHeight,.72f),.72f,styled && effect.second>=0 && effect.second<=10 ? 0xffff7581 : p.muted,1);
             }
         }
         g.pose().popMatrix(); g.pose().popMatrix();

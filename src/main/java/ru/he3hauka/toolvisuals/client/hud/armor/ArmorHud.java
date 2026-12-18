@@ -8,6 +8,8 @@ import net.minecraft.world.item.Items;
 import ru.he3hauka.toolvisuals.client.ToolVisualsClient;
 import ru.he3hauka.toolvisuals.client.config.*;
 import ru.he3hauka.toolvisuals.client.gui.render.UiPaint;
+import ru.he3hauka.toolvisuals.client.hud.layout.HudPanels;
+import ru.he3hauka.toolvisuals.client.hud.layout.HudStyle;
 import ru.he3hauka.toolvisuals.client.gui.surface.UiPalette;
 import ru.he3hauka.toolvisuals.client.hud.items.SmoothHudItems;
 import ru.he3hauka.toolvisuals.client.hud.layout.HudElement;
@@ -48,12 +50,18 @@ public final class ArmorHud {
             int width = count * 20 + 4, height = bars ? 25 : 22;
             int x = g.guiWidth() / 2 - width / 2, y = g.guiHeight() - 76 - group * 30;
             HudPlacement.place(g, ELEMENTS[group], x, y, width, height);
-            UiPaint.rounded(g, x, y, width, height, 5, p.hudPanel);
+            HudPanels.panel(g, x, y, width, height, 5, p.hudPanel);
+            boolean styled=HudPanels.style(ELEMENTS[group]).preset()!=HudStyle.Preset.CLASSIC;
             int col = 0;
             for (int i = 0; i < 4; i++) if ((int)config.value(GROUPS[i]) == group) {
                 var item = HudPlacement.preview() ? PREVIEW[i] : client.player.getItemBySlot(SLOTS[i]);
                 if (item.isEmpty()) continue;
                 int sx = x + 4 + col++ * 20;
+                HudPlacement.part(g, GROUPS[i], sx - 2, y, 20, height);
+                if(styled) {
+                    UiPaint.rounded(g,sx-1,y+2,18,18,4,UiPaint.alpha(p.raised,.6f));
+                    if(remaining(item)<.15f) UiPaint.rounded(g,sx+12,y+2,5,5,2.5f,0xffff7581);
+                }
                 SmoothHudItems.item(g, item, sx, y + 3);
                 if (showsDurability(item, config.flag(ARMOR_DURABILITY), config.flag(ARMOR_FULL_BAR)))
                     bar(g, sx, y + 21, 16, remaining(item), UiPalette.mix(0xffff7184, 0xff7cebc5, remaining(item)), p);

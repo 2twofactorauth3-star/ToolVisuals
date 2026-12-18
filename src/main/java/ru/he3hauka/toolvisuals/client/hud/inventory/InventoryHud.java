@@ -7,6 +7,7 @@ import net.minecraft.world.item.Items;
 import ru.he3hauka.toolvisuals.client.ToolVisualsClient;
 import ru.he3hauka.toolvisuals.client.diagnostics.ModuleLog;
 import ru.he3hauka.toolvisuals.client.gui.render.UiPaint;
+import ru.he3hauka.toolvisuals.client.hud.layout.HudPanels;
 import ru.he3hauka.toolvisuals.client.gui.surface.UiPalette;
 import ru.he3hauka.toolvisuals.client.hud.HudFormats;
 import ru.he3hauka.toolvisuals.client.hud.items.SmoothHudItems;
@@ -44,7 +45,7 @@ public final class InventoryHud {
         float x = HudFormats.position(g.guiWidth() / scale, width, HudPlacement.value(INVENTORY_X));
         float y = HudFormats.position(g.guiHeight() / scale, height, HudPlacement.value(INVENTORY_Y));
         HudPlacement.place(g, HudElement.INVENTORY, x, y, width, height);
-        UiPaint.rounded(g, x, y, width, height, 6, palette.hudPanel);
+        HudPanels.panel(g, x, y, width, height, 6, palette.hudPanel);
         if (title) UiPaint.baseline(g, UiI18n.tr("toolvisuals.hud.inventory").getString(), x + 6, UiPaint.textBaseline(g,y,18,.75f), .75f, palette.accentText, 1);
         for (int row = 0; row < rows; row++) for (int col = 0; col < 9; col++) {
             int slot = slot(row, col);

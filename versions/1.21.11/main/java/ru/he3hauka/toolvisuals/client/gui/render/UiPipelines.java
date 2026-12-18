@@ -22,5 +22,10 @@ public final class UiPipelines {
             .withVertexShader(RenderPipelines.GUI_TEXTURED.getVertexShader())
             .withFragmentShader(Identifier.parse("toolvisuals:core/ui_distance_text"))
             .build();
+    public static final RenderPipeline ROUNDED=RenderPipeline.builder(RenderPipelinesAccessor.toolvisuals$guiTexturedSnippet())
+            .withLocation(Identifier.parse("toolvisuals:pipeline/ui_rounded"))
+            .withVertexShader(Identifier.parse("toolvisuals:core/ui_rounded"))
+            .withFragmentShader(Identifier.parse("toolvisuals:core/ui_rounded"))
+            .build();
     private UiPipelines() {}
 }

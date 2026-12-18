@@ -1,7 +1,17 @@
 package ru.he3hauka.toolvisuals.client.gui.module;
 
  
+import ru.he3hauka.toolvisuals.client.config.MenuAppearance;
+
 public final class UiMenuLayout {
+    static float categoryStart(MenuAppearance.Alignment alignment, float width, float content) {
+        return switch (alignment) {
+            case LEFT -> 10;
+            case RIGHT -> width - 10 - content;
+            case FREE -> (width - content) / 2;
+        };
+    }
+
     public final int x, y, width, height, moduleWidth, paneWidth;
     public final boolean compact;
     public UiMenuLayout(int viewportWidth, int viewportHeight, boolean settings) {

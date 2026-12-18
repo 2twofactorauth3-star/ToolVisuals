@@ -9,6 +9,8 @@ import ru.he3hauka.toolvisuals.client.ToolVisualsClient;
 import ru.he3hauka.toolvisuals.client.crosshair.CrosshairPainter;
 import ru.he3hauka.toolvisuals.client.friends.ui.FriendsListHud;
 import ru.he3hauka.toolvisuals.client.gui.render.UiPaint;
+import ru.he3hauka.toolvisuals.client.hud.layout.HudPanels;
+import ru.he3hauka.toolvisuals.client.hud.layout.HudStyle;
 import ru.he3hauka.toolvisuals.client.gui.render.UiSprites;
 import ru.he3hauka.toolvisuals.client.gui.surface.UiPalette;
 import ru.he3hauka.toolvisuals.client.hud.armor.ArmorHud;
@@ -58,10 +60,12 @@ public final class VisualHud {
                 || ExtraTab.showing() || client.gui.hud.isHidden() || NoRender.hides(RenderOption.ALL_HUD))) return;
         var config = ToolVisualsClient.CONFIG;
         var palette = config.lightTheme() ? LIGHT : DARK;
-        WorldLabels.draw(graphics,palette);
-        PresentsHud.draw(graphics,palette);
-        SmartAim.draw(graphics);
-        ShieldStatus.draw(graphics, palette);
+        if (!HudPlacement.preview()) WorldLabels.draw(graphics, palette);
+        if (!HudPlacement.preview() || HudPlacement.show(TOOL_PRESENTS)) PresentsHud.draw(graphics, palette);
+        if (!HudPlacement.preview()) {
+            SmartAim.draw(graphics);
+            ShieldStatus.draw(graphics, palette);
+        }
         ExtraHud.draw(graphics, palette);
         if(HudPlacement.show(HEALTH_INDICATOR))HealthIndicator.draw(graphics,palette);
         if (HudPlacement.show(COOLDOWN_HUD)) CooldownHud.draw(graphics,palette);
@@ -101,6 +105,7 @@ public final class VisualHud {
             graphics.pose().popMatrix();
         }
         if (HudPlacement.show(ARMOR_HUD)) ArmorHud.draw(graphics, palette);
+        HudPanels.finish(graphics);
     }
 
     private static List<ModuleChip> modules(GuiGraphicsExtractor graphics) {
@@ -120,7 +125,9 @@ public final class VisualHud {
     }
 
     private static void moduleChip(GuiGraphicsExtractor graphics, String label, float width, float right, float y, UiPalette palette, boolean overflow) {
-        UiPaint.rounded(graphics, right - width, y, width, MODULE_HEIGHT, 4, palette.hudPanel);
+        HudPanels.panel(graphics, right - width, y, width, MODULE_HEIGHT, 4, palette.hudPanel);
+        if(HudPanels.style(HudElement.MODULES).preset()==HudStyle.Preset.GLASS)
+            UiPaint.rounded(graphics,right-4,y+6,2,MODULE_HEIGHT-12,1,palette.accent);
         UiPaint.baseline(graphics, label, right - width + 8, UiPaint.textBaseline(graphics, y, MODULE_HEIGHT, MODULE_TEXT_SCALE),
                 MODULE_TEXT_SCALE, overflow ? palette.muted : UiPalette.mix(palette.accentText, palette.text, .4f), 1);
     }

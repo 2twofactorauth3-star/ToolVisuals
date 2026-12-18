@@ -18,7 +18,7 @@ public sealed class MinecraftInstaller(LauncherPaths paths, RemoteClient remote,
         progress.Report(new("metadata"));
         using var manifest = await remote.JsonAsync("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json", token);
         var release = manifest.RootElement.GetProperty("versions").EnumerateArray().SingleOrDefault(item => item.GetProperty("id").GetString() == target.Minecraft);
-        if (release.ValueKind == JsonValueKind.Undefined) throw new InvalidOperationException("Minecraft " + target.Minecraft + " is not available in Mojang's version manifest");
+        if (release.ValueKind == JsonValueKind.Undefined) throw new LauncherProblem("gameUnavailable", "Minecraft " + target.Minecraft + " is not available in Mojang's version manifest");
         string versionPath = Path.Combine(paths.Cache, "versions", target.Minecraft + ".json");
         await remote.DownloadAsync(new(RemoteClient.Trusted(release.GetProperty("url").GetString()!), release.GetProperty("sha1").GetString(), "SHA1"), versionPath, token);
         using var versionFile = JsonDocument.Parse(await System.IO.File.ReadAllTextAsync(versionPath, token));

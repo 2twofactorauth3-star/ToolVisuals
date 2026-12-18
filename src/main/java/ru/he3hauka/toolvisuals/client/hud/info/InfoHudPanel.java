@@ -10,6 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import ru.he3hauka.toolvisuals.client.config.ClientConfig;
 import ru.he3hauka.toolvisuals.client.gui.render.UiPaint;
+import ru.he3hauka.toolvisuals.client.hud.layout.HudPanels;
 import ru.he3hauka.toolvisuals.client.gui.surface.UiPalette;
 import ru.he3hauka.toolvisuals.client.hud.layout.HudElement;
 import ru.he3hauka.toolvisuals.client.hud.layout.HudPlacement;
@@ -87,16 +88,20 @@ public final class InfoHudPanel {
         try {
             if (!joined.isEmpty()) {
                 float left = x, cursor = left + PADDING;
-                UiPaint.rounded(graphics, left, y, rowWidth, ROW_HEIGHT, 7, palette.hudPanel);
+                HudPanels.panel(graphics, left, y, rowWidth, ROW_HEIGHT, 7, palette.hudPanel);
                 for (int index = 0; index < joined.size(); index++) {
                     var metric = joined.get(index);
                     if (index > 0) UiPaint.rounded(graphics, cursor - 7, y + 8, 1, 10, .5f, UiPaint.alpha(palette.muted, .2f));
+                    HudPlacement.part(graphics, metric.part.separate, cursor - 7, y, contentWidth(graphics, metric) + 14, ROW_HEIGHT);
                     drawContent(graphics, metric, cursor, y, palette);
                     cursor += contentWidth(graphics, metric) + 14;
                 }
             }
-            if (hasCoordinates) drawCapsule(graphics, coordinates, x,
-                    y + (joined.isEmpty() ? 0 : ROW_HEIGHT + 4), coordinatesWidth, palette);
+            if (hasCoordinates) {
+                float rowY = y + (joined.isEmpty() ? 0 : ROW_HEIGHT + 4);
+                HudPlacement.part(graphics, coordinates.part.separate, x, rowY, coordinatesWidth, COORDINATES_HEIGHT);
+                drawCapsule(graphics, coordinates, x, rowY, coordinatesWidth, palette);
+            }
         } finally { graphics.pose().popMatrix(); }
     }
 
@@ -107,7 +112,7 @@ public final class InfoHudPanel {
     }
 
     private static void drawCapsule(GuiGraphicsExtractor graphics, Metric metric, float x, float y, float width, UiPalette palette) {
-        UiPaint.rounded(graphics, x, y, width, height(metric), metric.part == InfoHudPart.COORDINATES ? 6 : 7, palette.hudPanel);
+        HudPanels.panel(graphics, x, y, width, height(metric), metric.part == InfoHudPart.COORDINATES ? 6 : 7, palette.hudPanel);
         drawContent(graphics, metric, x + PADDING, y, palette);
     }
 

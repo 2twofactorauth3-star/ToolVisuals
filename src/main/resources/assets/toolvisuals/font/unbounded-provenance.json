@@ -1,0 +1,26 @@
+{
+  "source": "https://raw.githubusercontent.com/googlefonts/unbounded/f3ec43228a864a72487e41552e2140efab9884ea/fonts/variable/Unbounded%5Bwght%5D.ttf",
+  "sha256": "323b511be380c8d474ef030686b71aedde501f8d9cd46da558b7c40454372c3f",
+  "license": "https://raw.githubusercontent.com/googlefonts/unbounded/f3ec43228a864a72487e41552e2140efab9884ea/OFL.txt",
+  "license_sha256": "31e5d4e83955e7103c34570dd49b0570ef490800bd65b42923c0dd02445263b3",
+  "version": "1.701",
+  "fontTools": "4.67.0",
+  "generator": "build-tools/unbounded_faces.py",
+  "files": [
+    {
+      "file": "unbounded-regular.ttf",
+      "weight": 400,
+      "sha256": "7fae21049f075582e795590472b672d7b06b0ba0e735a4365c1ea367ca9ffe6c"
+    },
+    {
+      "file": "unbounded-medium.ttf",
+      "weight": 500,
+      "sha256": "c1685ccded589092850331bfa7a9656d9a8ba7ed41d154f690a4402fad188a09"
+    },
+    {
+      "file": "unbounded-semibold.ttf",
+      "weight": 600,
+      "sha256": "9e91ef3b72a5032ed565b9a39f33b09f13c9e303fc961533d88364eae4ce69de"
+    }
+  ]
+}

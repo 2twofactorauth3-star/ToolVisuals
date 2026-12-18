@@ -6,6 +6,33 @@ public static class LauncherLanguage
 {
     private static readonly Dictionary<string, (string En, string Ru)> Texts = new()
     {
+        ["downloadFailed"] = ("Download from {0} failed after {1} attempts. {2}", "Не удалось скачать данные с {0} за {1} попытки. {2}"),
+        ["networkError"] = ("The connection was interrupted. Check your internet connection and try again.", "Связь с сервером прервалась. Проверь интернет и попробуй снова."),
+        ["networkTimeout"] = ("The server took too long to respond. Try again later.", "Сервер не ответил вовремя. Попробуй ещё раз позже."),
+        ["dnsError"] = ("Server address not found. Check your internet connection.", "Не удалось найти адрес сервера. Проверь подключение к интернету."),
+        ["httpError"] = ("The server returned HTTP {0}. Try again later.", "Сервер вернул ошибку HTTP {0}. Попробуй позже."),
+        ["tlsError"] = ("Could not establish a secure connection. Check your connection and system clock.", "Сбой защищённого соединения. Проверь интернет и время на компьютере."),
+        ["invalidDownload"] = ("The data is incomplete or damaged. Try again later.", "Данные повреждены или получены не полностью. Попробуй позже."),
+        ["unexpectedError"] = ("Something went wrong. See the launcher log for details.", "Не удалось завершить действие. Подробности в журнале лаунчера."),
+        ["accessDenied"] = ("Access denied. Check folder permissions and try again.", "Доступ запрещён. Проверь права на папку и попробуй снова."),
+        ["diskFull"] = ("Not enough disk space. Free up some space and try again.", "На диске не хватает места. Освободи место и попробуй снова."),
+        ["fileFailed"] = ("Could not read or save a file. Check whether it is open in another program.", "Не удалось прочитать или сохранить файл. Проверь, не открыт ли он в другой программе."),
+        ["invalidData"] = ("The data failed validation. See the launcher log for details.", "Данные не прошли проверку. Подробности в журнале лаунчера."),
+        ["profileBusy"] = ("The profile is in use. Close Minecraft or wait for the other operation to finish.", "Профиль занят. Закрой Minecraft или дождись завершения другой операции."),
+        ["manualDownload"] = ("Download the JAR from the author's website, then use Import.", "Скачай JAR с сайта автора и добавь его через импорт."),
+        ["alreadyRunning"] = ("ToolLauncher is already running.", "ToolLauncher уже запущен."),
+        ["lowMemory"] = ("ToolLauncher requires at least 2 GB of RAM.", "Для ToolLauncher нужно не менее 2 ГБ оперативной памяти."),
+        ["settingsFailed"] = ("Could not read launcher.json. The file was preserved. Check it before saving settings.", "Не удалось прочитать launcher.json. Файл сохранён без изменений. Проверь его перед сохранением настроек."),
+        ["invalidNickname"] = ("Use 3–16 Latin letters, digits or underscores for your nickname.", "Ник должен содержать от 3 до 16 латинских букв, цифр или знаков подчёркивания."),
+        ["accountMissing"] = ("The saved account is unavailable. Select another account.", "Сохранённый аккаунт недоступен. Выбери другой аккаунт."),
+        ["selectImport"] = ("Select at least one account to import.", "Выбери хотя бы один аккаунт для импорта."),
+        ["selectAccount"] = ("Choose an imported account to start with.", "Выбери стартовый аккаунт из списка импорта."),
+        ["signInFailed"] = ("Could not sign in. Check your Microsoft application ID and sign in again.", "Не удалось войти. Проверь ID приложения Microsoft и повтори вход."),
+        ["profileMissing"] = ("Minecraft profile unavailable. Check that the account owns Java Edition.", "Профиль Minecraft недоступен. Проверь, есть ли на аккаунте Java Edition."),
+        ["javaRequired"] = ("Select a compatible java.exe in settings or enable automatic Java installation.", "Выбери подходящий java.exe в настройках или включи автоматическую установку Java."),
+        ["modBundled"] = ("This mod is part of ToolVisuals. Use its in-game settings.", "Этот мод входит в ToolVisuals. Используй его настройки в игре."),
+        ["modUnsupported"] = ("No compatible Fabric release for this Minecraft version.", "Нет совместимой сборки Fabric для этой версии Minecraft."),
+        ["gameUnavailable"] = ("This Minecraft version is unavailable. Try again later.", "Эта версия Minecraft недоступна. Попробуй позже."),
         ["language"] = ("Launcher language", "Язык лаунчера"),
         ["mojangDisclaimer"] = ("ToolLauncher is an independent Minecraft launcher, unaffiliated with Mojang AB or Microsoft.",
             "ToolLauncher — независимый лаунчер для Minecraft, без связи с Mojang AB и Microsoft."),
@@ -107,7 +134,7 @@ public static class LauncherLanguage
 
     public static void Apply(string language)
     {
-        Current = language;
+        Current = language == "ru" ? "ru" : "en";
         foreach (var item in Texts) Application.Current.Resources["Text." + item.Key] = language == "ru" ? item.Value.Ru : item.Value.En;
     }
 }

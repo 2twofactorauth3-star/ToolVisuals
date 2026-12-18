@@ -137,6 +137,7 @@ public final class ToolVisualsClient implements ClientModInitializer {
         RenderPipelinesAccessor.toolvisuals$register(UiPipelines.TEXT);
         RenderPipelinesAccessor.toolvisuals$register(UiPipelines.RASTER_TEXT);
         RenderPipelinesAccessor.toolvisuals$register(UiPipelines.DISTANCE_TEXT);
+        RenderPipelinesAccessor.toolvisuals$register(UiPipelines.ROUNDED);
         ItemGlowPipeline.register();
         ClientTickEvents.END_CLIENT_TICK.register(HandItemGlow::tick);
         ArmorRenderTypes.initialize();

@@ -6,6 +6,7 @@ import java.util.Set;
 import ru.he3hauka.toolvisuals.client.chat.layout.ChatSize;
 import ru.he3hauka.toolvisuals.client.config.color.ColorStyle;
 import ru.he3hauka.toolvisuals.client.hud.layout.HudPosition;
+import ru.he3hauka.toolvisuals.client.hud.layout.HudStyle;
 
 final class ConfigSnapshot {
     public boolean noRenderEnabled;
@@ -17,6 +18,7 @@ final class ConfigSnapshot {
     public String uiLanguage;
     public String nickname;
     public String protectedName;
+    public String autoWinMessage, autoLoseMessage;
     public Set<String> hidden;
     public Set<String> modules;
     public int moduleDefaultsVersion;
@@ -25,6 +27,8 @@ final class ConfigSnapshot {
     public Map<String, Double> values;
     public Map<String, HudPosition> hudPositions;
     public Map<String, Double> hudScales;
+    public HudStyle.Theme hudTheme;
+    public Set<String> hudLocks;
     public HudPosition hudEditorToolbar;
     public List<String> pvpBlockedCommands;
     public Set<String> favorites;

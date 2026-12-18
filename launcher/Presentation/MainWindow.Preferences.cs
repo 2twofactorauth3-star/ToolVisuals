@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using ToolLauncher.Accounts;
 using ToolLauncher.Storage;
+using ToolLauncher.Core;
 
 namespace ToolLauncher.Presentation;
 
@@ -81,7 +82,7 @@ public partial class MainWindow
         var next = ReadPreferences();
         GameAccount.Offline(next.Nickname);
         if (next.MicrosoftClientId.Length > 0 && !Guid.TryParse(next.MicrosoftClientId, out _))
-            throw new InvalidOperationException(LauncherLanguage.Get("invalidMicrosoftId"));
+            throw new LauncherProblem("invalidMicrosoftId", "Invalid Microsoft application ID");
         services.AccountLibrary.SavePreferences(next);
         services.Presence?.Refresh();
         UpdateChrome();

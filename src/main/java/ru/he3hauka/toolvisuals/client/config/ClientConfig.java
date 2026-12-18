@@ -1,5 +1,7 @@
 package ru.he3hauka.toolvisuals.client.config;
 
+import ru.he3hauka.toolvisuals.client.chat.reply.ReplyPresets;
+
 import com.google.gson.JsonElement;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -25,6 +27,7 @@ import ru.he3hauka.toolvisuals.client.crosshair.CrosshairDesign;
 import ru.he3hauka.toolvisuals.client.diagnostics.ModuleLog;
 import ru.he3hauka.toolvisuals.client.hud.layout.HudElement;
 import ru.he3hauka.toolvisuals.client.hud.layout.HudPosition;
+import ru.he3hauka.toolvisuals.client.hud.layout.HudStyle;
 import ru.he3hauka.toolvisuals.client.hud.layout.resize.HudScale;
 import ru.he3hauka.toolvisuals.client.items.highlight.ItemHighlightRules;
 import ru.he3hauka.toolvisuals.client.localization.UiLanguage;
@@ -82,6 +85,7 @@ public final class ClientConfig {
     public void setCustomTitleMenu(boolean custom) { customTitleMenu=custom;save(); }
     private UiLanguage language = UiLanguage.ENGLISH;
     private String nickname = "";
+    private String autoWinMessage = "", autoLoseMessage = "";
     private volatile String protectedName = "ToolVisuals";
     private volatile EnumSet<VisualModule> modules = ConfigMigrations.defaultModules();
     private volatile Map<VisualSetting, Double> values = Map.of();
@@ -123,11 +127,32 @@ public final class ClientConfig {
         var v=new EnumMap<VisualSetting,Double>(VisualSetting.class);v.putAll(values);v.put(VisualSetting.CROSSHAIR_STYLE,3d);values=Map.copyOf(v);
         var nextModules=modules.clone();nextModules.add(VisualModule.CROSSHAIR);modules=nextModules;save("crosshair_design");
     }
+    private volatile Set<HudElement> hudLocks = Set.of();
+    public Set<HudElement> hudLocks() { return hudLocks; }
+    public boolean hudLocked(HudElement element) { return hudLocks.contains(element); }
+
+    public void toggleHudLock(HudElement element, HudPosition current) {
+        var next = EnumSet.noneOf(HudElement.class);
+        next.addAll(hudLocks);
+        if (!next.remove(element)) {
+            next.add(element);
+            hudLocks = Set.copyOf(next);
+            var positions = new EnumMap<HudElement,HudPosition>(HudElement.class);
+            positions.putAll(hudPositions);
+            positions.putIfAbsent(element, Objects.requireNonNull(current));
+            applyHudState(positions, hudScales, false, "hud_pin:" + element.id);
+        } else {
+            hudLocks = Set.copyOf(next);
+            save("hud_unpin:" + element.id);
+        }
+    }
+
     private volatile Map<HudElement, HudPosition> hudPositions = Map.of();
     private volatile Map<HudElement, Double> hudScales = Map.of();
     public Map<HudElement, Double> hudScales(){return hudScales;}
     public double hudScale(HudElement element){return hudScales.getOrDefault(element,1d);}
     public void resizeHud(HudElement element,double scale,HudPosition position){
+        if (hudLocked(element)) return;
         var nextScales=new EnumMap<HudElement,Double>(HudElement.class);nextScales.putAll(hudScales);
         scale=HudScale.sanitize(scale);if(scale==1)nextScales.remove(element);else nextScales.put(element,scale);
         var nextPositions=new EnumMap<HudElement,HudPosition>(HudElement.class);nextPositions.putAll(hudPositions);
@@ -153,6 +178,13 @@ public final class ClientConfig {
         var next = CombatCommands.normalize(commands);
         if (next.equals(pvpBlockedCommands)) return;
         pvpBlockedCommands = next; save();
+    }
+    private volatile HudStyle.Theme hudTheme = HudStyle.Theme.DEFAULT;
+    public HudStyle.Theme hudTheme() { return hudTheme; }
+    public void applyHudLayout(Map<HudElement,HudPosition> positions, Map<HudElement,Double> scales,
+                               boolean resetDefaults, HudStyle.Theme theme) {
+        hudTheme = theme;
+        applyHudLayout(positions, scales, resetDefaults);
     }
     public Map<HudElement, HudPosition> hudPositions() { return hudPositions; }
     public void applyHudLayout(Map<HudElement, HudPosition> positions, boolean resetDefaults) {
@@ -232,9 +264,14 @@ public final class ClientConfig {
     }
 
     public void reset(VisualModule module) {
+        var retainedLocks = EnumSet.noneOf(HudElement.class);
+        for (var element : hudLocks) if (element.module != module) retainedLocks.add(element);
+        hudLocks = Set.copyOf(retainedLocks);
         if (module == VisualModule.ITEM_HIGHLIGHTS) itemHighlights = ItemHighlightRules.defaults();
         if(module==VisualModule.COSMETICS)accessories=AccessoryLook.EMPTY;
         if (module == VisualModule.NO_RENDER) { reset(); return; }
+        if (module == VisualModule.AUTO_WIN) autoWinMessage = "";
+        if (module == VisualModule.AUTO_LOSE) autoLoseMessage = "";
         if (module == VisualModule.NAME_PROTECT) protectedName = "ToolVisuals";
         if (module == VisualModule.PVP_SAVE) pvpBlockedCommands = CombatCommands.DEFAULTS;
         if (module == VisualModule.CROSSHAIR) crosshairDesign = CrosshairDesign.cross();
@@ -242,6 +279,9 @@ public final class ClientConfig {
         var positions = new EnumMap<HudElement, HudPosition>(HudElement.class);
         hudPositions.forEach((element, position) -> { if (element.module != module) positions.put(element, position); });
         hudPositions = Map.copyOf(positions);
+        var styles=new java.util.HashMap<>(hudTheme.overrides());
+        for(var element:HudElement.values()) if(element.module==module) styles.remove(element.id);
+        hudTheme=new HudStyle.Theme(hudTheme.base(),styles);
         var scales=new EnumMap<HudElement,Double>(HudElement.class);hudScales.forEach((element,scale)->{if(element.module!=module)scales.put(element,scale);});hudScales=Map.copyOf(scales);
         var next = new EnumMap<VisualSetting, Double>(VisualSetting.class);
         values.forEach((setting, value) -> { if (setting.module != module) next.put(setting, value); });
@@ -303,6 +343,15 @@ public final class ClientConfig {
 
     public String nickname() { return nickname; }
     public void setNickname(String nickname) { this.nickname = nickname; save(); }
+    public String autoReply(boolean win) { return win ? autoWinMessage : autoLoseMessage; }
+
+    public void setAutoReply(boolean win, String text) {
+        if (!ReplyPresets.valid(text) || autoReply(win).equals(text)) return;
+        if (win) autoWinMessage = text;
+        else autoLoseMessage = text;
+        save(win ? "auto_win_message" : "auto_lose_message");
+    }
+
     public String protectedName() { return protectedName; }
     public void setProtectedName(String name) {
         String sanitized = NameMask.sanitizeAlias(name);
@@ -390,10 +439,16 @@ public final class ClientConfig {
             if (saved.menuAppearance != null) menuAppearance = saved.menuAppearance;
             customTitleMenu=saved.customTitleMenu;
             chatSize=saved.chatSize==null?ChatSize.DEFAULT:saved.chatSize;
+            var locks = EnumSet.noneOf(HudElement.class);
+            if (saved.hudLocks != null) for (var element : HudElement.values())
+                if (saved.hudLocks.contains(element.id)) locks.add(element);
+            hudLocks = Set.copyOf(locks);
             hudEditorToolbar=saved.hudEditorToolbar==null?new HudPosition(50,98):new HudPosition(saved.hudEditorToolbar.x,saved.hudEditorToolbar.y);
             language = UiLanguage.fromId(saved.uiLanguage);
             nickname = saved.nickname == null ? "" : saved.nickname;
             protectedName = NameMask.sanitizeAlias(saved.protectedName);
+            autoWinMessage = ReplyPresets.valid(saved.autoWinMessage) ? saved.autoWinMessage : "";
+            autoLoseMessage = ReplyPresets.valid(saved.autoLoseMessage) ? saved.autoLoseMessage : "";
             pvpBlockedCommands = saved.pvpBlockedCommands == null ? CombatCommands.DEFAULTS
                     : CombatCommands.normalize(saved.pvpBlockedCommands);
             var loadedModules = EnumSet.noneOf(VisualModule.class);
@@ -429,6 +484,7 @@ public final class ClientConfig {
                 if(scale!=null&&HudScale.sanitize(scale)!=1)scales.put(element,HudScale.sanitize(scale));
             }
             hudScales=Map.copyOf(scales);
+            hudTheme=saved.hudTheme==null ? HudStyle.Theme.DEFAULT : saved.hudTheme;
     }
 
     public void load() {
@@ -437,8 +493,10 @@ public final class ClientConfig {
             ClientConfig parsed = file.read(json->parse(json,false));
             if(parsed==null)return;
             applyVisuals(parsed);
+            autoWinMessage = parsed.autoWinMessage;
+            autoLoseMessage = parsed.autoLoseMessage;
             menuBindingVersion = parsed.menuBindingVersion; language = parsed.language; nickname = parsed.nickname;
-            hudEditorToolbar=parsed.hudEditorToolbar;
+            hudLocks=parsed.hudLocks; hudEditorToolbar=parsed.hudEditorToolbar;
             customTitleMenu=parsed.customTitleMenu;
             menuAppearance=parsed.menuAppearance;
             history.reset(historyState());
@@ -452,7 +510,7 @@ public final class ClientConfig {
         itemHighlights = source.itemHighlights;
         enabled = source.enabled; hidden = source.hidden; modules = source.modules; values = source.values;
         chatSize=source.chatSize;
-        hudPositions = source.hudPositions;hudScales=source.hudScales; protectedName = source.protectedName; lightTheme = source.lightTheme;
+        hudPositions = source.hudPositions;hudScales=source.hudScales;hudTheme=source.hudTheme; protectedName = source.protectedName; lightTheme = source.lightTheme;
         pvpBlockedCommands = source.pvpBlockedCommands;
         favorites = source.favorites;
         colors = source.colors; crosshairDesign = source.crosshairDesign;accessories=source.accessories;
@@ -462,9 +520,29 @@ public final class ClientConfig {
     public String presetJson() {return ConfigTransferRules.preset(snapshot());}
     public static String normalizePreset(String json) { return parse(json, true).presetJson(); }
     private void applyPresetVisuals(ClientConfig parsed) {
+        var pinnedPositions = hudPositions;
+        var pinnedScales = hudScales;
         var retained=modules.clone();var retainedValues=values;var retainedChatSize=chatSize;applyVisuals(parsed);chatSize=retainedChatSize;var next=modules.clone();
         for(var module:ConfigTransferRules.PERSONAL_MODULES)if(retained.contains(module))next.add(module);else next.remove(module);modules=next;
         var settings=new EnumMap<VisualSetting,Double>(VisualSetting.class);settings.putAll(values);
+        if (!hudLocks.isEmpty()) {
+            var positions = new EnumMap<HudElement,HudPosition>(HudElement.class);
+            var scales = new EnumMap<HudElement,Double>(HudElement.class);
+            positions.putAll(hudPositions);
+            scales.putAll(hudScales);
+            for (var element : hudLocks) {
+                positions.remove(element);
+                scales.remove(element);
+                if (pinnedPositions.containsKey(element)) positions.put(element, pinnedPositions.get(element));
+                if (pinnedScales.containsKey(element)) scales.put(element, pinnedScales.get(element));
+                if (element.xSetting != null) for (var axis : List.of(element.xSetting,element.ySetting)) {
+                    if (retainedValues.containsKey(axis)) settings.put(axis, retainedValues.get(axis));
+                    else settings.remove(axis);
+                }
+            }
+            hudPositions = Map.copyOf(positions);
+            hudScales = Map.copyOf(scales);
+        }
         for(var setting:VisualSetting.values())if(ConfigTransferRules.PERSONAL_MODULES.contains(setting.module)){if(retainedValues.containsKey(setting))settings.put(setting,retainedValues.get(setting));else settings.remove(setting);}
         values=Map.copyOf(settings);
     }
@@ -476,6 +554,8 @@ public final class ClientConfig {
         saved.noRenderEnabled = enabled; saved.menuBindingVersion = menuBindingVersion;
         saved.hudEditorToolbar=hudEditorToolbar;
         saved.lightTheme = lightTheme; saved.uiLanguage = language.id; saved.nickname = nickname; saved.protectedName = protectedName;
+        saved.autoWinMessage = autoWinMessage;
+        saved.autoLoseMessage = autoLoseMessage;
         saved.menuAppearance = menuAppearance;
         saved.customTitleMenu=customTitleMenu;
         saved.chatSize=chatSize;
@@ -484,6 +564,9 @@ public final class ClientConfig {
         saved.kryptonModuleMigrated=true;
         for (VisualModule module : modules) saved.modules.add(module.id);
         saved.values = new LinkedHashMap<>(); saved.hudPositions = new LinkedHashMap<>();
+        saved.hudLocks = new java.util.LinkedHashSet<>();
+        for (var element : HudElement.values()) if (hudLocked(element)) saved.hudLocks.add(element.id);
+        saved.hudTheme=hudTheme;
         saved.hudScales=new LinkedHashMap<>();hudScales.forEach((element,scale)->saved.hudScales.put(element.id,scale));
         hudPositions.forEach((element, position) -> saved.hudPositions.put(element.id, position));
         values.forEach((setting, value) -> saved.values.put(setting.id, value));
@@ -515,8 +598,10 @@ public final class ClientConfig {
     private void restoreHistory(String state) {
         if(state==null)return;
         var parsed=parse(state,false);applyVisuals(parsed);
+        autoWinMessage = parsed.autoWinMessage;
+        autoLoseMessage = parsed.autoLoseMessage;
         language=parsed.language;
-        hudEditorToolbar=parsed.hudEditorToolbar;customTitleMenu=parsed.customTitleMenu;
+        hudLocks=parsed.hudLocks; hudEditorToolbar=parsed.hudEditorToolbar;customTitleMenu=parsed.customTitleMenu;
         restoringHistory=true;try{save();}finally{restoringHistory=false;}
     }
     private String historyState() {return ConfigTransferRules.history(snapshot());}

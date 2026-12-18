@@ -62,23 +62,23 @@ public sealed class ModManager(LauncherPaths paths, RemoteClient remote, Launche
         string profile = paths.Profile(target.Minecraft); Directory.CreateDirectory(profile);
         using var lease = ProfileLease.Acquire(profile);
         ModInfo info = ModArchive.Read(path); ModArchive.Validate(info, target);
-        if (info.Id == "toolvisuals") throw new InvalidOperationException("ToolVisuals is managed by the launcher");
+        if (info.Id == "toolvisuals") throw new LauncherProblem("modBundled", "ToolVisuals is managed by the launcher");
         var existing = Installed(target).ToDictionary(mod => mod.Id);
         var bundled = existing.Values.FirstOrDefault(mod => mod.Id == "toolvisuals");
-        if (bundled != null && ModArchive.ProvidedIds(bundled.File).Contains(info.Id)) throw new InvalidOperationException(info.Name + " is already included in ToolVisuals");
+        if (bundled != null && ModArchive.ProvidedIds(bundled.File).Contains(info.Id)) throw new LauncherProblem("modBundled", info.Name + " is already included in ToolVisuals");
         string temporary = Path.Combine(profile, ".toollauncher", "import-" + Guid.NewGuid().ToString("N") + ".jar"); Directory.CreateDirectory(Path.GetDirectoryName(temporary)!);
         try { File.Copy(path, temporary); Commit(profile, [(info.Id, temporary, Path.GetFileName(path))], existing); }
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }
     public void Toggle(ModInfo mod, GameTarget target)
     {
-        if (mod.Id == "toolvisuals") throw new InvalidOperationException("ToolVisuals is managed by the launcher");
+        if (mod.Id == "toolvisuals") throw new LauncherProblem("modBundled", "ToolVisuals is managed by the launcher");
         using var lease = ProfileLease.Acquire(paths.Profile(target.Minecraft));
         File.Move(mod.File, mod.Enabled ? mod.File + ".disabled" : mod.File[..^9]);
     }
     public void Remove(ModInfo mod, GameTarget target)
     {
-        if (mod.Id == "toolvisuals") throw new InvalidOperationException("ToolVisuals is managed by the launcher");
+        if (mod.Id == "toolvisuals") throw new LauncherProblem("modBundled", "ToolVisuals is managed by the launcher");
         string profile = paths.Profile(target.Minecraft);
         using var lease = ProfileLease.Acquire(profile);
         string backup = Path.Combine(profile, ".toollauncher", "removed", DateTime.UtcNow.Ticks + "-" + Path.GetFileName(mod.File)); Directory.CreateDirectory(Path.GetDirectoryName(backup)!); File.Move(mod.File, backup);

@@ -1,3 +1,4 @@
+using ToolLauncher.Core;
 using ToolLauncher.Accounts.Import;
 using ToolLauncher.Storage;
 
@@ -52,7 +53,7 @@ public sealed class AccountLibrary(SettingsStore settings)
     public void Select(string identity)
     {
         var profiles = CaptureCurrent();
-        var selected = profiles.SingleOrDefault(profile => profile.Identity == identity) ?? throw new InvalidOperationException("The saved account is no longer available");
+        var selected = profiles.SingleOrDefault(profile => profile.Identity == identity) ?? throw new LauncherProblem("accountMissing", "The saved account is no longer available");
         settings.Save(Activate(settings.Current, selected, profiles));
     }
 
@@ -91,7 +92,7 @@ public sealed class AccountLibrary(SettingsStore settings)
 
     public void Import(IReadOnlyList<DiscoveredAccount> accounts, string defaultIdentity)
     {
-        if (accounts.Count == 0) throw new InvalidOperationException("Choose at least one account to import");
+        if (accounts.Count == 0) throw new LauncherProblem("selectImport", "Choose at least one account to import");
         var profiles = !settings.ExistedOnStartup && !settings.Current.AccountImportCompleted && settings.Current.SavedAccounts.Length == 0 ? new List<AccountProfile>() : CaptureCurrent();
         foreach (var found in accounts)
         {
@@ -104,7 +105,7 @@ public sealed class AccountLibrary(SettingsStore settings)
                 profiles[index] = profiles[index] with { Source = sources };
             }
         }
-        var active = profiles.SingleOrDefault(profile => profile.Identity == defaultIdentity) ?? throw new InvalidOperationException("Choose an imported starting account");
+        var active = profiles.SingleOrDefault(profile => profile.Identity == defaultIdentity) ?? throw new LauncherProblem("selectAccount", "Choose an imported starting account");
         settings.Save(Activate(settings.Current with { AccountImportCompleted = true }, active, profiles));
     }
 

@@ -59,7 +59,7 @@ public partial class MainWindow
             catch (Exception error) when (error is IOException or InvalidDataException or Win32Exception or HttpRequestException or InvalidOperationException or UnauthorizedAccessException)
             {
                 services.Log.Error("Update Java security runtimes", error);
-                updateFailure = LauncherLanguage.Get("javaSecurityUpdateFailed");
+                updateFailure = error is ToolLauncher.Network.DownloadFailure ? ErrorNotice.From(error).Text : LauncherLanguage.Get("javaSecurityUpdateFailed");
             }
         }
     }

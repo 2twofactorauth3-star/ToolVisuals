@@ -113,7 +113,7 @@ public class VisualsScreen extends Screen implements MovementScreen {
     private EditBox search;
     private EditBox moduleSearch;
     private String moduleQuery="";
-    private EditBox protectedNameField;
+    private EditBox textSettingField;
     private VisualsButton hudEditorButton;
     private VisualsButton feedbackButton;
     private String query = "";
@@ -141,13 +141,13 @@ public class VisualsScreen extends Screen implements MovementScreen {
     private boolean denseFilters() { return noRender() && ph < 380; }
     private int searchOffset() { return denseFilters() ? 34 : 62; }
     private boolean newLayout() { return config.menuAppearance().layout() == MenuAppearance.Layout.NEW; }
-    private int modulesLeft() { return sidebar ? 136 : 16; }
+    private int modulesLeft() { return sidebar ? 162 : 16; }
     private int modulesTop() { return py + (sidebar ? 90 : 102); }
     private int modulesBottom() { return py + ph - (sidebar ? 18 : 48); }
     private int moduleTrack() { return modulesBottom() - modulesTop() - 2; }
     private int searchBarTop() { return py + (sidebar ? 54 : ph - 37); }
     private int moduleHeight() { return newLayout() ? 52 : 62; }
-    private int modulePitch() { return moduleHeight() + (newLayout() ? 6 : 8); }
+    private int modulePitch() { return moduleHeight() + 8; }
 
     private boolean inCategory(VisualModule module) {
         return category == ModuleCategory.FAVORITES ? config.favorite(module) : module.category == category;
@@ -183,8 +183,10 @@ public class VisualsScreen extends Screen implements MovementScreen {
         fitModulePanel();
         paneX = compact ? px + 18 : px + moduleWidth + 20;
         paneTop = py + 62; paneBottom = py + ph - 18;
-        add(chrome, pw - 104, 12, 28, 26, Component.literal(config.language().badge), CHIP, null,
-                tr(config.language() == UiLanguage.ENGLISH ? "ui.language_to_ru" : "ui.language_to_en"), () -> {
+        boolean russian = config.language() == UiLanguage.RUSSIAN;
+        Component switchLanguage = tr(russian ? "ui.language_to_en" : "ui.language_to_ru");
+        add(chrome, pw - 104, 12, 28, 26, switchLanguage, ICON,
+                russian ? UiPaint.Icon.FLAG_RU : UiPaint.Icon.FLAG_GB, switchLanguage, () -> {
                     config.setLanguage(config.language().next()); UiI18n.use(config.language()); rebuildWidgets();
                 }, null);
         add(chrome, pw - 70, 12, 26, 26, tr("ui.theme"), ICON, UiPaint.Icon.SUN, tr("ui.theme"),
@@ -203,8 +205,9 @@ public class VisualsScreen extends Screen implements MovementScreen {
                 sidebarHeight = pitch * categories.length + 8;
                 for (int i = 0; i < categories.length; i++) {
                     ModuleCategory next = categories[i];
-                    add(chrome, 16, 54 + i * pitch, 106, pitch - 3, next.label(), TAB, categoryIcon(next),
+                    var tab = add(chrome, 16, 58 + i * pitch, modulesLeft() - 30, pitch - 3, next.label(), TAB, categoryIcon(next),
                             next.description(), () -> selectCategory(next), () -> moduleQuery.isBlank() && category == next);
+                    tab.sidebarAlignment = config.menuAppearance().alignment();
                 }
             } else {
                 int available = moduleWidth - 32;
@@ -349,8 +352,8 @@ public class VisualsScreen extends Screen implements MovementScreen {
         refreshRows();
     }
     private void refreshRows() {
-        if (protectedNameField != null && protectedNameField.isFocused()) setFocused(null);
-        protectedNameField = null;
+        if (textSettingField != null && textSettingField.isFocused()) setFocused(null);
+        textSettingField = null;
         rows.forEach(this::removeWidget); rows.clear(); closeChoice();
         listX = paneX; listWidth = paneWidth; listY = paneTop + (noRender() ? denseFilters() ? 106 : 172 : crosshair() ? ph < 380 ? 110 : 180 : 68); listBottom = paneBottom - 42;
         if (noRender()) {
@@ -379,7 +382,7 @@ public class VisualsScreen extends Screen implements MovementScreen {
             if(crosshair())rows.add(addWidget(new VisualsButton(0,0,paneWidth-8,44,UiI18n.tr("toolvisuals.editor.draw_open"),CHIP,UiPaint.Icon.RENDER,Component.empty(),()->minecraft.gui.setScreen(new CrosshairEditorScreen(this)),null)));
             if(selectedModule!=null&&selectedModule.category==ModuleCategory.HUD&&config.available(ClientFeature.HUD_EDITOR))rows.add(addWidget(new VisualsButton(0,0,paneWidth-8,44,tr("utility.hud_preview"),CHIP,UiPaint.Icon.HUD,Component.empty(),()->minecraft.gui.setScreen(new HudEditorScreen(this)),null)));
             if (selectedModule == VisualModule.NAME_PROTECT) {
-                protectedNameField = addWidget(new ProtectedNameField()); rows.add(protectedNameField);
+                textSettingField = addWidget(new SettingTextField(null)); rows.add(textSettingField);
             }
             if(selectedModule==VisualModule.CHAT_TABS||selectedModule==VisualModule.STREAMER_MODE)rows.add(addWidget(new VisualsButton(0,0,paneWidth-8,44,tr(selectedModule==VisualModule.CHAT_TABS?"utility.chat":"utility.privacy_names"),CHIP,UiPaint.Icon.SETTINGS,Component.empty(),()->minecraft.gui.setScreen(new ChatToolsScreen(this,selectedModule==VisualModule.STREAMER_MODE)),null)));
             if(selectedModule==VisualModule.ANIMATIONS) {
@@ -404,7 +407,13 @@ public class VisualsScreen extends Screen implements MovementScreen {
                             config.setValue(setting, config.flag(setting) ? 0 : 1);
                             if (crosshair()) refreshCrosshairRows();
                         }, () -> config.flag(setting))));
-                else rows.add(addWidget(new ChoiceButton(setting)));
+                else {
+                    rows.add(addWidget(new ChoiceButton(setting)));
+                    if (replySetting(setting) && (int)config.value(setting) == ReplyPresets.CUSTOM) {
+                        textSettingField = addWidget(new SettingTextField(setting));
+                        rows.add(textSettingField);
+                    }
+                }
             }
             if (selectedModule == VisualModule.FAKE_PLAYER) {
                 rows.add(addWidget(new VisualsButton(0,0,paneWidth-8,44,tr("fake_player.spawn"),CHIP,UiPaint.Icon.PLUS,Component.empty(),
@@ -466,7 +475,7 @@ public class VisualsScreen extends Screen implements MovementScreen {
         for (Slot slot : paneControls) place(slot, paneX, paneTop, selectedModule != null);
         int pitch = noRender() ? OPTION_PITCH : SETTING_PITCH;
         for (int i = 0; i < rows.size(); i++) {
-            var row = rows.get(i); row.setX(listX + (row == protectedNameField ? 8 : 0)); row.setY(listY + i * pitch - Math.round(scroll.value()));
+            var row = rows.get(i); row.setX(listX + (row == textSettingField ? 8 : 0)); row.setY(listY + i * pitch - Math.round(scroll.value()));
             row.visible = selectedModule != null && row.getY() < listBottom && row.getY() + row.getHeight() > listY; row.active = !closing;
         }
         if (search != null) { search.setX(paneX + 30); search.setY(paneTop + searchOffset()); }
@@ -509,8 +518,8 @@ public class VisualsScreen extends Screen implements MovementScreen {
         UiPaint.rounded(g, px, py, pw, ph, 12, UiPaint.alpha(palette.panel, opacity * (config.menuAppearance().translucent() ? .80f : 1)));
         if(selectedModule!=null&&!compact)UiPaint.rounded(g,paneX-14,py+56,paneWidth+28,ph-68,9,UiPaint.alpha(palette.inset,opacity));
         if(moduleSearch!=null){
-            if(moduleSearch.isFocused())UiPaint.surface(g,px+modulesLeft()+2,searchBarTop(),moduleWidth-modulesLeft()-50,28,6,palette.field,palette.border,opacity);
-            else UiPaint.rounded(g,px+modulesLeft()+2,searchBarTop(),moduleWidth-modulesLeft()-50,28,6,UiPaint.alpha(palette.field,opacity));
+            if(moduleSearch.isFocused())UiPaint.surface(g,px+modulesLeft()+2,searchBarTop(),moduleWidth-modulesLeft()-50,28,8,palette.field,palette.accent,opacity);
+            else UiPaint.rounded(g,px+modulesLeft()+2,searchBarTop(),moduleWidth-modulesLeft()-50,28,8,UiPaint.alpha(palette.field,opacity));
         }
         g.fill(px + 18, py + 49, px + pw - 18, py + 50, UiPaint.alpha(palette.border, opacity * .55f));
         UiPaint.icon(g, UiPaint.Icon.RENDER, px + 19, py + 17, 16, palette.accentText, opacity);
@@ -532,7 +541,7 @@ public class VisualsScreen extends Screen implements MovementScreen {
     }
     private void drawModules(GuiGraphicsExtractor g, int mx, int my) {
         if (sidebar) {
-            UiPaint.rounded(g, px+12, py+50, modulesLeft()-21, sidebarHeight, 10, UiPaint.alpha(palette.inset, opacity));
+            UiPaint.rounded(g, px+12, py+54, modulesLeft()-22, sidebarHeight, 10, UiPaint.alpha(palette.inset, opacity));
         } else {
             UiPaint.rounded(g,px+16,py+56,moduleWidth-32,34,8,UiPaint.alpha(palette.inset,opacity));
         }
@@ -556,7 +565,7 @@ public class VisualsScreen extends Screen implements MovementScreen {
         }
         drawScrollbar(g, px + moduleWidth - 11, modulesTop()+2, moduleTrack(), moduleScroll.value(), maxModuleScroll(), opacity);
         if (!sidebar) g.fill(px + 18, py + ph - 43, px + moduleWidth - 18, py + ph - 42, UiPaint.alpha(palette.border, opacity * .45f));
-        UiPaint.icon(g,UiPaint.Icon.SEARCH,px+modulesLeft()+9,searchBarTop()+8,12,palette.muted,opacity);
+        UiPaint.icon(g,UiPaint.Icon.SEARCH,px+modulesLeft()+9,searchBarTop()+8,12,moduleSearch.isFocused()?palette.accentText:palette.muted,opacity);
         if(moduleQuery.isEmpty()&&!moduleSearch.isFocused())UiPaint.baseline(g,UiPaint.fit(g,tr("module_search.hint"),moduleSearch.getWidth(),.8f),moduleSearch.getX(),UiPaint.textBaseline(g,moduleSearch.getY(),28,.8f),.8f,palette.faint,opacity);
         moduleSearch.setTextColor(palette.text);moduleSearch.extractRenderState(g,mx,my,0);
     }
@@ -658,9 +667,14 @@ public class VisualsScreen extends Screen implements MovementScreen {
         g.nextStratum(); UiPaint.rounded(g, x, y, w, 28, 6, palette.hover);
         UiPaint.baseline(g, text, x + 11, UiPaint.textBaseline(g, y, 28, .8f), .8f, palette.text, opacity);
     }
+    private static boolean replySetting(VisualSetting setting) {
+        return setting == VisualSetting.AUTO_WIN_PRESET || setting == VisualSetting.AUTO_LOSE_PRESET;
+    }
     private Component replyHint(VisualSetting setting, int preset) {
-        if (setting != VisualSetting.AUTO_WIN_PRESET && setting != VisualSetting.AUTO_LOSE_PRESET) return Component.empty();
-        return Component.literal(ReplyPresets.message(setting == VisualSetting.AUTO_WIN_PRESET, preset, "Player"));
+        if (!replySetting(setting)) return Component.empty();
+        boolean win = setting == VisualSetting.AUTO_WIN_PRESET;
+        String preview = ReplyPresets.message(win, preset, "Player", config.autoReply(win));
+        return preview == null ? tr("autogg.empty") : Component.literal(preview);
     }
     private void showChoice(VisualSetting setting, AbstractWidget anchor) {
         if (expandedChoice == setting) { closeChoice(); return; }
@@ -672,7 +686,7 @@ public class VisualsScreen extends Screen implements MovementScreen {
             int index = i;
             popup.add(addWidget(new VisualsButton(popupX + 5, popupY + 5 + i * 30, popupWidth - 10, 30,
                     setting.formatted(i), MENU, null, replyHint(setting, i), () -> {
-                        config.setValue(setting, index); closeChoice(); if (crosshair() || setting == VisualSetting.FREE_LOOK_MODE||setting==VisualSetting.ZOOM_RANGE_MODE||setting==VisualSetting.DROP_MODE) refreshCrosshairRows();
+                        config.setValue(setting, index); closeChoice(); if (replySetting(setting) || crosshair() || setting == VisualSetting.FREE_LOOK_MODE||setting==VisualSetting.ZOOM_RANGE_MODE||setting==VisualSetting.DROP_MODE) refreshCrosshairRows();
                     }, () -> (int)config.value(setting) == index)));
         }
         positionChoice();
@@ -773,11 +787,11 @@ public class VisualsScreen extends Screen implements MovementScreen {
     @Override public boolean mouseReleased(MouseButtonEvent event) { draggingScroll = draggingModules = false; return super.mouseReleased(adjusted(event)); }
     @Override public boolean keyPressed(KeyEvent event) {
         if (expandedChoice != null && event.key() == InputConstants.KEY_ESCAPE) { closeChoice(); return true; }
-        boolean typing = search != null && search.isFocused() || protectedNameField != null && protectedNameField.isFocused()||moduleSearch!=null&&moduleSearch.isFocused();
+        boolean typing = search != null && search.isFocused() || textSettingField != null && textSettingField.isFocused()||moduleSearch!=null&&moduleSearch.isFocused();
         if(event.key()==InputConstants.KEY_ESCAPE&&moduleSearch!=null&&moduleSearch.isFocused()&&!moduleQuery.isBlank()){moduleSearch.setValue("");return true;}
         if (ToolVisualsClient.openMenuKey != null && ToolVisualsClient.openMenuKey.matches(event)
                 && (!typing || event.key() == InputConstants.KEY_RSHIFT)) { closeMenu(); return true; }
-        if (protectedNameField != null && protectedNameField.isFocused() && event.isConfirmation()) { setFocused(null); return true; }
+        if (textSettingField != null && textSettingField.isFocused() && event.isConfirmation()) { setFocused(null); return true; }
         if(GuiMovement.consumeKey(minecraft,event))return true;
         if (expandedChoice != null) {
             int key = event.key(), index = popup.indexOf(getFocused());
@@ -803,23 +817,40 @@ public class VisualsScreen extends Screen implements MovementScreen {
         }
         return super.keyPressed(event);
     }
-    private void closeMenu() { closing = true; if (search != null) search.setFocused(false);if(moduleSearch!=null)moduleSearch.setFocused(false); if (protectedNameField != null) protectedNameField.setFocused(false); closeChoice(); }
+    private void closeMenu() { closing = true; if (search != null) search.setFocused(false);if(moduleSearch!=null)moduleSearch.setFocused(false); if (textSettingField != null) textSettingField.setFocused(false); closeChoice(); }
     @Override public void onClose() { if (expandedChoice != null) closeChoice(); else if (selectedModule != null) closeSettings(); else closeMenu(); }
     @Override public boolean isPauseScreen() { return false; }
 
-    private final class ProtectedNameField extends EditBox {
-        ProtectedNameField() {
-            super(UiFont.get(),0,0,paneWidth-24,54,tr("setting.protected_name"));
-            setBordered(false); setTextShadow(false); setMaxLength(32); setValue(config.protectedName());
-            setResponder(config::setProtectedName);
+    private final class SettingTextField extends EditBox {
+        private final VisualSetting reply;
+        SettingTextField(VisualSetting reply) {
+            super(UiFont.get(), 0, 0, paneWidth-24, 54, tr(reply == null ? "setting.protected_name" : "autogg.field"));
+            this.reply = reply;
+            setBordered(false);
+            setTextShadow(false);
+            if (reply == null) {
+                setMaxLength(32);
+                setValue(config.protectedName());
+                setResponder(config::setProtectedName);
+            } else {
+                boolean win = reply == VisualSetting.AUTO_WIN_PRESET;
+                setMaxLength(ReplyPresets.MAX_LENGTH);
+                setValue(config.autoReply(win));
+                setResponder(text -> config.setAutoReply(win, ReplyPresets.valid(text) ? text : ""));
+            }
         }
         @Override public void extractWidgetRenderState(GuiGraphicsExtractor g,int mx,int my,float partial) {
             float alpha = opacity * paneOpening.value();
-            UiPaint.baseline(g,UiPaint.fit(g,getMessage(),getWidth(),.9f),getX(),
-                    UiPaint.textBaseline(g,getY(),22,.9f),.9f,palette.text,alpha);
+            boolean invalid = reply != null && !ReplyPresets.valid(getValue());
+            Component label = invalid ? tr("autogg.invalid") : reply == null || getValue().isBlank()
+                    ? getMessage() : replyHint(reply, ReplyPresets.CUSTOM);
+            float size = reply == null ? .9f : .76f;
+            UiPaint.baseline(g,UiPaint.fit(g,label,getWidth(),size),getX(),
+                    UiPaint.textBaseline(g,getY(),22,size),size,invalid ? 0xffff7581 : reply == null ? palette.text : palette.accentText,alpha);
             UiPaint.rounded(g,getX()-8,getY()+24,getWidth()+16,30,6,UiPaint.alpha(isFocused()?palette.hover:palette.field,alpha));
             if (getValue().isEmpty() && !isFocused()) {
-                UiPaint.baseline(g,"ToolVisuals",getX(),UiPaint.textBaseline(g,getY()+24,30,1),1,palette.muted,alpha);return;
+                String placeholder = reply == null ? "ToolVisuals" : "! GG, {player}!";
+                UiPaint.baseline(g,placeholder,getX(),UiPaint.textBaseline(g,getY()+24,30,1),1,palette.muted,alpha);return;
             }
             setTextColor(UiPaint.alpha(palette.text,alpha));setAlpha(alpha);
             g.pose().pushMatrix();g.pose().translate(0,UiFont.centeredTextOffset(getHeight())+12);

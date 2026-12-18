@@ -8,6 +8,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.*;
 import ru.he3hauka.toolvisuals.client.*;
 import ru.he3hauka.toolvisuals.client.gui.render.UiPaint;
+import ru.he3hauka.toolvisuals.client.hud.layout.HudPanels;
 import ru.he3hauka.toolvisuals.client.gui.surface.UiPalette;
 import ru.he3hauka.toolvisuals.client.hud.HudFormats;
 import ru.he3hauka.toolvisuals.client.hud.items.SmoothHudItems;
@@ -51,7 +52,7 @@ public final class CooldownHud {
         float x=HudFormats.position(g.guiWidth()/scale,w,HudPlacement.value(COOLDOWN_X));
         float y=HudFormats.position(g.guiHeight()/scale,h,HudPlacement.value(COOLDOWN_Y));
         HudPlacement.place(g,HudElement.COOLDOWNS,x,y,w,h);
-        UiPaint.rounded(g,x,y,w,h,7,palette.hudPanel);
+        HudPanels.panel(g,x,y,w,h,7,palette.hudPanel);
         UiPaint.baseline(g,heading.getString(),x+8,UiPaint.textBaseline(g,y,24,.82f),.82f,palette.accentText,1);
         for(int i=0;i<count;i++) {
             var entry=rows.get(i);

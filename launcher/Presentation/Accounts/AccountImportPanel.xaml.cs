@@ -14,6 +14,7 @@ public partial class AccountImportPanel : UserControl
     private readonly List<ImportAccountRow> rows = [];
     private readonly HashSet<string> sources = new(StringComparer.OrdinalIgnoreCase);
     private int unreadable;
+    private ErrorNotice? importFailure;
     public event EventHandler? SettingsChanged;
 
     public AccountImportPanel() => InitializeComponent();
@@ -118,6 +119,7 @@ public partial class AccountImportPanel : UserControl
             string language = LauncherLanguage.Current == "ru" ? "en" : "ru";
             services.Settings.Save(services.Settings.Current with { Language = language });
             LauncherLanguage.Apply(language); services.Presence?.Refresh(); UpdateStatus();
+            if (importFailure != null) ImportError.Text = importFailure.Text;
             foreach (var row in rows) row.RefreshLanguage();
             SettingsChanged?.Invoke(this, EventArgs.Empty);
         }
@@ -127,7 +129,8 @@ public partial class AccountImportPanel : UserControl
     private void Report(string operation, Exception error)
     {
         services?.Log.Error(operation, error);
-        ImportError.Text = services?.Log.Redact(error.Message) ?? error.Message;
+        importFailure = ErrorNotice.From(error);
+        ImportError.Text = importFailure.Text;
         ImportError.Visibility = Visibility.Visible;
     }
 }

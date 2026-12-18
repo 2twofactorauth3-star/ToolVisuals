@@ -12,6 +12,7 @@ import org.joml.Vector2f;
 import ru.he3hauka.toolvisuals.client.*;
 import ru.he3hauka.toolvisuals.client.config.*;
 import ru.he3hauka.toolvisuals.client.gui.render.UiPaint;
+import ru.he3hauka.toolvisuals.client.hud.layout.HudPanels;
 import ru.he3hauka.toolvisuals.client.gui.surface.UiPalette;
 import ru.he3hauka.toolvisuals.client.hud.HudFormats;
 import ru.he3hauka.toolvisuals.client.hud.layout.HudElement;
@@ -58,7 +59,7 @@ public final class PlayerListPanel {
             float y=HudFormats.position(screenHeight,h,HudPlacement.value(element.ySetting));
             HudPlacement.place(g,element,x,y,w,h);
             try{
-                UiPaint.rounded(g,x,y,w,h,7,palette.hudPanel);
+                HudPanels.panel(g,x,y,w,h,7,palette.hudPanel);
                 UiPaint.icon(g,icon,x+8,y+6,14,palette.accentText,1);
                 float countWidth=UiPaint.textWidth(g,count,.75f);
                 UiPaint.baseline(g,UiPaint.fit(g,title,w-44-countWidth,.86f),x+28,UiPaint.textBaseline(g,y,HEADER,.86f),.86f,palette.text,1);

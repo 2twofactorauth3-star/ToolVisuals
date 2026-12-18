@@ -1,3 +1,4 @@
+using ToolLauncher.Core;
 using System.Text.Json;
 using ToolLauncher.Minecraft;
 using ToolLauncher.Mods.Catalog;
@@ -29,7 +30,7 @@ public sealed class ModrinthSource(RemoteClient remote) : IModSource
             var choices = response.RootElement.EnumerateArray().ToArray();
             version = choices.FirstOrDefault(item => item.GetProperty("version_type").GetString() == "release");
             if (version.ValueKind == JsonValueKind.Undefined) version = choices.FirstOrDefault();
-            if (version.ValueKind == JsonValueKind.Undefined) throw new InvalidOperationException("No Fabric release for Minecraft " + target.Minecraft + ": " + project.Title);
+            if (version.ValueKind == JsonValueKind.Undefined) throw new LauncherProblem("modUnsupported", "No Fabric release for Minecraft " + target.Minecraft + ": " + project.Title);
             version = version.Clone();
         }
         if (!version.GetProperty("game_versions").EnumerateArray().Any(value => value.GetString() == target.Minecraft) || !version.GetProperty("loaders").EnumerateArray().Any(value => value.GetString() == "fabric"))

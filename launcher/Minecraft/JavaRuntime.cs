@@ -16,7 +16,7 @@ public sealed class JavaRuntime(LauncherPaths paths, RemoteClient remote, Launch
     {
         string? installed = await FindInstalledAsync(target, settings, token);
         if (installed != null) return installed;
-        if (!settings.AutomaticJava) throw new InvalidOperationException("Java " + target.Java + " was not found. Select java.exe in settings or enable automatic installation.");
+        if (!settings.AutomaticJava) throw new LauncherProblem("javaRequired", "Java " + target.Java + " was not found. Select java.exe in settings or enable automatic installation.");
         return await InstallLatestAsync(target.Java, progress, token, false).ConfigureAwait(false);
     }
     public async Task<string> InstallLatestAsync(int major, IProgress<InstallProgress> progress, CancellationToken token, bool requireSecurityFix = true)
@@ -56,7 +56,7 @@ public sealed class JavaRuntime(LauncherPaths paths, RemoteClient remote, Launch
         string configured = settings.JavaPath(target.Java);
         if (configured.Length > 0)
         {
-            if (await MajorAsync(configured, token) < target.Java) throw new InvalidOperationException("Minecraft " + target.Minecraft + " requires Java " + target.Java + " or newer");
+            if (await MajorAsync(configured, token) < target.Java) throw new LauncherProblem("javaRequired", "Minecraft " + target.Minecraft + " requires Java " + target.Java + " or newer");
             return Path.GetFullPath(configured);
         }
         string runtimes = Path.Combine(paths.Root, "runtimes", "java-" + target.Java);

@@ -2,6 +2,9 @@ using System.Diagnostics;
 using ToolLauncher.Storage;
 namespace ToolLauncher.Minecraft;
 
+internal sealed class ProfileBusyException(IOException cause)
+    : IOException("This profile is currently running or being modified. Close Minecraft before changing its files.", cause);
+
 public sealed class ProfileLease : IDisposable
 {
     private readonly FileStream stream;
@@ -32,7 +35,7 @@ public sealed class ProfileLease : IDisposable
             }
             catch { stream.Dispose(); throw; }
         }
-        catch (IOException error) { throw new IOException("This profile is currently running or being modified. Close Minecraft before changing its files.", error); }
+        catch (IOException error) { throw new ProfileBusyException(error); }
     }
     public void MarkGame(Process process) => AtomicJson.Write(processFile, new ProcessIdentity { Pid = process.Id, Started = process.StartTime.ToUniversalTime().Ticks });
     public void GameEnded() { if (File.Exists(processFile)) File.Delete(processFile); }

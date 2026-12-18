@@ -26,13 +26,15 @@ final class DistanceText {
     }
     static boolean draw(GuiGraphicsExtractor graphics,String text,float x,float baseline,float scale,int color,UiTextStyle style,DoubleToIntFunction colors){
         var font=DistanceFont.get(style);float width=font.width(text);if(!Float.isFinite(width))return false;
-        var texture=texture(style,font);float unit=15f*scale/DistanceFont.EM,cursor=0;int previous=-1;
+        var texture=texture(style,font);float unit=15f*scale/DistanceFont.EM,cursor=0;int previous=-1,run=0;
         graphics.pose().pushMatrix();
         try{
             graphics.pose().translate(x,baseline);graphics.pose().scale(unit,unit);
             for(int i=0;i<text.length();){
                 int code=text.codePointAt(i);i+=Character.charCount(code);var glyph=font.glyph(code);
-                cursor+=font.kerning(previous,code);
+                int next=DistanceFont.script(code,run);
+                if(run==0 || run==next) cursor+=font.kerning(previous,code);
+                run=next;
                 if(glyph.width>0&&glyph.height>0){
                     int tint=colors==null?color:UiPaint.alpha(colors.applyAsInt((cursor+glyph.advance*.5f)/Math.max(1,width)),(color>>>24)/255f);
                     graphics.pose().pushMatrix();

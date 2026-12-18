@@ -21,6 +21,9 @@ public final class HudScale {
             entry(KRYPTON_OPTIMIZATION,KRYPTON_WHEEL_RESIZE));
     private HudScale(){}
     public static double sanitize(double scale){return Double.isFinite(scale)?Math.round(Math.clamp(scale,MIN,MAX)*10000)/10000d:1;}
+    public static void toggleWheel(HudElement element,ClientConfig config) {
+        config.setValue(CONTROLS.get(element.module), enabled(element,config) ? 0 : 1);
+    }
     public static boolean enabled(HudElement element,ClientConfig config){return config.flag(CONTROLS.get(element.module));}
     public static double next(double scale,double wheel){return sanitize(sanitize(scale)+Math.clamp(wheel,-10,10)*STEP);}
 }

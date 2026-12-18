@@ -6,6 +6,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import ru.he3hauka.toolvisuals.client.ToolVisualsClient;
 import ru.he3hauka.toolvisuals.client.gui.render.UiPaint;
+import ru.he3hauka.toolvisuals.client.hud.layout.HudPanels;
 import ru.he3hauka.toolvisuals.client.gui.surface.UiPalette;
 import ru.he3hauka.toolvisuals.client.hud.layout.HudElement;
 import ru.he3hauka.toolvisuals.client.hud.layout.HudPlacement;
@@ -52,7 +53,7 @@ public final class PresentsHud {
         float x = (g.guiWidth() / scale - w) * ToolVisualsClient.CONFIG.number(PRESENTS_X) / 100;
         float y = (g.guiHeight() / scale - h) * ToolVisualsClient.CONFIG.number(PRESENTS_Y) / 100;
         HudPlacement.place(g, HudElement.PRESENTS, x, y, w, h);
-        UiPaint.rounded(g, x, y, w, h, 8, palette.hudPanel);
+        HudPanels.panel(g, x, y, w, h, 8, palette.hudPanel);
         UiPaint.text(g, title, x + 12, y + 7, .9f, palette.accentText, 1);
         UiPaint.text(g, target, x + 12, y + 25, .8f, palette.text, 1);
         if (!details.isEmpty()) {

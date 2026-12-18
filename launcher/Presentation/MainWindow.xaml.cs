@@ -55,7 +55,7 @@ public partial class MainWindow : Window
         AccountImportOverlay.SettingsChanged += (_, _) => { PopulateAccountSettings(); UpdateChrome(); };
         Loaded += async (_, _) =>
         {
-            if (services.Settings.LoadError != null) Notice(services.Settings.LoadError.Message + "\n" + services.Paths.Settings);
+            if (services.Settings.LoadError != null) Notice(new ErrorNotice("settingsFailed"));
             if (services.Settings.LoadError == null && !services.Settings.Current.AccountImportCompleted) await AccountImportOverlay.OpenAsync(services);
             if (!windowClosed && services.Settings.LoadError == null) await RunAsync("Check Java security", token => CheckJavaSecurityAsync(null, token));
             if (!windowClosed && page == "home" && !busy) await RefreshInstalledAsync();
@@ -63,7 +63,7 @@ public partial class MainWindow : Window
         Closing += OnClosing;
         Closed += (_, _) => { windowClosed = true; UpdateWindowActivity(); search?.Cancel(); installedRead?.Cancel(); AccountImportOverlay.Cancel(); };
     }
-    private GameTarget Selected() => VersionList.SelectedItem as GameTarget ?? throw new InvalidOperationException(LauncherLanguage.Get("selectFirst"));
+    private GameTarget Selected() => VersionList.SelectedItem as GameTarget ?? throw new LauncherProblem("selectFirst", "No version selected");
     private void UpdateChrome()
     {
         var settings = services.Settings.Current;
@@ -103,9 +103,8 @@ public partial class MainWindow : Window
         progressIndeterminate = true; StatusText.Text = LauncherLanguage.Get("busy"); UpdateChrome();
         try { await action(cancellation.Token); }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { StatusText.Text = LauncherLanguage.Get("cancel"); }
-        catch (GarbageCollectorException error) { services.Log.Error(name, error); Notice(GarbageCollectorInfo.Find(error.Collector).Name + ": " + LauncherLanguage.Get("gcUnavailable")); }
-        catch (ManualDownloadRequired manual) { Notice(manual.Message); OpenWebsite(manual.Website); }
-        catch (Exception error) { services.Log.Error(name, error); Notice(LauncherLanguage.Get("error") + ": " + error.Message); }
+        catch (ManualDownloadRequired manual) { Notice(ErrorNotice.From(manual)); OpenWebsite(manual.Website); }
+        catch (Exception error) { services.Log.Error(name, error); Notice(ErrorNotice.From(error)); }
         finally
         {
             progress.Dispose(); operationProgress = null; operation = null; busy = false; progressIndeterminate = false; UpdateChrome();
@@ -156,8 +155,8 @@ public partial class MainWindow : Window
     }
     private async Task ObserveGameAsync(GameSession session)
     {
-        try { if (await session.CompletionAsync() != 0) Notice(LauncherLanguage.Get("exitError")); }
-        catch (Exception error) { services.Log.Error("Monitor Minecraft process", error); Notice(error.Message); }
+        try { if (await session.CompletionAsync() != 0) Notice(new ErrorNotice("exitError")); }
+        catch (Exception error) { services.Log.Error("Monitor Minecraft process", error); Notice(ErrorNotice.From(error)); }
         finally { gameRunning = false; services.Presence?.Suspend(false); UpdateChrome(); }
     }
     private async void VersionChanged(object sender, SelectionChangedEventArgs e)
@@ -203,7 +202,7 @@ public partial class MainWindow : Window
             PageNumber.Text = (requestedOffset / 20 + 1).ToString();
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
-        catch (Exception error) { services.Log.Error("Search unified mod catalog for " + target.Minecraft, error); if (windowClosed || search != cancellation || cancellation.IsCancellationRequested) return; CatalogList.ItemsSource = null; CatalogEmpty.Visibility = Visibility.Visible; CatalogEmpty.Text = LauncherLanguage.Get("catalogUnavailable"); Notice(CatalogEmpty.Text); }
+        catch (Exception error) { services.Log.Error("Search unified mod catalog for " + target.Minecraft, error); if (windowClosed || search != cancellation || cancellation.IsCancellationRequested) return; CatalogList.ItemsSource = null; CatalogEmpty.Visibility = Visibility.Visible; CatalogEmpty.Text = LauncherLanguage.Get("catalogUnavailable"); Notice(new ErrorNotice("catalogUnavailable")); }
         finally { if (search == cancellation) search = null; }
     }
     private async void SearchClick(object sender, RoutedEventArgs e) { offset = 0; await SearchAsync(); }
@@ -243,7 +242,7 @@ public partial class MainWindow : Window
         catch (Exception error)
         {
             services.Log.Error("Read profile mods", error);
-            if (!windowClosed && installedRead == cancellation && !cancellation.IsCancellationRequested && Equals(VersionList.SelectedItem, target)) { summaryReadFailed = true; RefreshProfileSummary(); InstalledEmpty.Text = LauncherLanguage.Get("error"); Notice(error.Message); }
+            if (!windowClosed && installedRead == cancellation && !cancellation.IsCancellationRequested && Equals(VersionList.SelectedItem, target)) { summaryReadFailed = true; RefreshProfileSummary(); InstalledEmpty.Text = LauncherLanguage.Get("error"); Notice(ErrorNotice.From(error)); }
         }
         finally { if (installedRead == cancellation) installedRead = null; }
     }
@@ -326,6 +325,7 @@ public partial class MainWindow : Window
         {
             services.Settings.Save(services.Settings.Current with { Language = language });
             LauncherLanguage.Apply(language);
+            if (noticeError != null) NoticeText.Text = services.Log.Redact(noticeError.Text);
             services.Presence?.Refresh();
         });
         UpdateChrome();
@@ -333,9 +333,16 @@ public partial class MainWindow : Window
     private void TryAction(string operationName, Action action)
     {
         try { action(); }
-        catch (Exception error) { services.Log.Error(operationName, error); Notice(error.Message); }
+        catch (Exception error) { services.Log.Error(operationName, error); Notice(ErrorNotice.From(error)); }
     }
-    private void Notice(string text) { NoticeText.Text = services.Log.Redact(text); NoticeBorder.Visibility = Visibility.Visible; }
+    private ErrorNotice? noticeError;
+    private void Notice(ErrorNotice error) => Notice(error.Text, error);
+    private void Notice(string text, ErrorNotice? error = null)
+    {
+        noticeError = error;
+        NoticeText.Text = services.Log.Redact(text);
+        NoticeBorder.Visibility = Visibility.Visible;
+    }
     private void DismissNoticeClick(object sender, RoutedEventArgs e) => NoticeBorder.Visibility = Visibility.Collapsed;
     private void CancelClick(object sender, RoutedEventArgs e) => operation?.Cancel();
     private void OnClosing(object? sender, CancelEventArgs e)

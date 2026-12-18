@@ -17,10 +17,29 @@ public final class ReplyPresets {
             "! GG, {player}, реванш?",
             "! {player}, раунд твой, но я ещё вернусь!",
             "! {player}, ладно, победу одалживаю. В следующий раз заберу!");
+    public static final int CUSTOM = WIN.size();
+    public static final int MAX_LENGTH = 256;
+    private static final String PLAYER = "{player}";
+
     private ReplyPresets() {}
+
+    // Reserve room for the longest valid name at every insertion, including repeated placeholders.
+    public static boolean valid(String text) {
+        if (text == null || text.length() > MAX_LENGTH || text.stripLeading().startsWith("/")) return false;
+        if (text.codePoints().anyMatch(c -> Character.isISOControl(c) || c == 0xa7 || c == 0x2028 || c == 0x2029
+                || Character.getType(c) == Character.SURROGATE)) return false;
+        return text.replace(PLAYER, "1234567890123456").length() <= MAX_LENGTH;
+    }
+
+    public static String message(boolean win, int preset, String name, String custom) {
+        if (preset != CUSTOM) return message(win, preset, name);
+        if (!valid(custom) || custom.isBlank() || name == null || !NAME.matcher(name).matches()) return null;
+        return custom.strip().replace(PLAYER, name);
+    }
+
     public static String message(boolean win, int preset, String name) {
-        if (name == null || !NAME.matcher(name).matches()) return null;
+        if (preset == CUSTOM || name == null || !NAME.matcher(name).matches()) return null;
         var messages = win ? WIN : LOSE;
-        return messages.get(Math.clamp(preset, 0, messages.size() - 1)).replace("{player}", name);
+        return messages.get(Math.clamp(preset, 0, messages.size() - 1)).replace(PLAYER, name);
     }
 }

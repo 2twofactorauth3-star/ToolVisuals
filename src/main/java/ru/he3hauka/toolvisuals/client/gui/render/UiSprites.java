@@ -65,7 +65,7 @@ public final class UiSprites {
     static void icon(GuiGraphicsExtractor graphics, UiPaint.Icon icon, float x, float y, float size, int color) {
         int pixels = UiRasterSizes.icon(Math.round(size * pixelsPerUnit(graphics)));
         Identifier texture = texture("icon_" + icon.name().toLowerCase(Locale.ROOT) + "_" + pixels,
-                () -> UiRasterizer.icon(icon, pixels));
+                () -> UiRasterizer.icon(icon, pixels), icon == UiPaint.Icon.FLAG_RU || icon == UiPaint.Icon.FLAG_GB);
         blit(graphics, texture, x, y, size, size, 0, 0, pixels, pixels, pixels, color);
     }
 
@@ -73,8 +73,9 @@ public final class UiSprites {
         if(width<=0||height<=0||scale<=0||opacity<.005f)return;
         var id=texture("surface_"+surface.name().toLowerCase(Locale.ROOT)+(light?"_light":"_dark"),()->surface.rasterize(light),true);
         float padding=surface.padding*scale;
-        float[] xs={x-padding,x+surface.radius*scale,x+width-surface.radius*scale,x+width+padding};
-        float[] ys={y-padding,y+surface.radius*scale,y+height-surface.radius*scale,y+height+padding};
+        float rx=Math.min(surface.radius*scale,width*.5f), ry=Math.min(surface.radius*scale,height*.5f);
+        float[] xs={x-padding,x+rx,x+width-rx,x+width+padding};
+        float[] ys={y-padding,y+ry,y+height-ry,y+height+padding};
         int[] source={0,surface.corner,surface.pixels-surface.corner,surface.pixels};
         int color=UiPaint.alpha(0xffffffff,opacity);
         for(int row=0;row<3;row++)for(int col=0;col<3;col++)
@@ -97,31 +98,24 @@ public final class UiSprites {
         blit(g,id,-outer,-outer,outer*2,outer*2,0,0,pixels,pixels,pixels,color);g.pose().popMatrix();
     }
 
-    static void corner(GuiGraphicsExtractor graphics, float x, float y, float radius, int quadrant, int color) {
-        int half = UiRasterSizes.corner(Math.round(radius * pixelsPerUnit(graphics)));
-        int pixels = half * 2;
-        Identifier texture = texture("circle_" + pixels, () -> UiRasterizer.circle(pixels));
-        blit(graphics, texture, x, y, radius, radius, quadrant % 2 * half, quadrant / 2 * half,
-                half, half, pixels, color);
-    }
+    // A single continuous signed distance field. The symmetric UV endpoints encode
+    // both half extents in radius units, including half a radius of AA padding.
     static void rounded(GuiGraphicsExtractor g, float x, float y, float width, float height, float r, int color) {
-        int half = UiRasterSizes.corner(Math.round(r * pixelsPerUnit(g))), circle = half * 2, pixels = circle + 4;
-        Identifier texture = texture("rounded_" + circle, () -> {
-            var image = new BufferedImage(pixels, pixels, BufferedImage.TYPE_INT_ARGB);
-            var drawing = image.createGraphics(); drawing.drawImage(UiRasterizer.circle(circle), 0, 0, null); drawing.dispose();
-             
-            for (int sy = circle + 2; sy < pixels; sy++) for (int sx = circle + 2; sx < pixels; sx++) image.setRGB(sx, sy, 0xffffffff);
-            return image;
+        var id = texture("rounded", () -> {
+            var white = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
+            white.setRGB(0, 0, 0xffffffff);
+            return white;
         });
-        int white = circle + 3;
-        if (height > r * 2) blit(g, texture, x, y + r, width, height - r * 2, white, white, 0, 0, pixels, color);
-        if (width > r * 2) {
-            blit(g, texture, x + r, y, width - r * 2, r, white, white, 0, 0, pixels, color);
-            blit(g, texture, x + r, y + height - r, width - r * 2, r, white, white, 0, 0, pixels, color);
-        }
-        for (int q = 0; q < 4; q++) blit(g, texture, x + (q % 2 == 0 ? 0 : width - r),
-                y + (q < 2 ? 0 : height - r), r, r, q % 2 * half, q / 2 * half, half, half, pixels, color);
+        int u = Math.round((width / r + 1) * 4096);
+        int v = Math.round((height / r + 1) * 4096);
+        g.pose().pushMatrix();
+        try {
+            g.pose().translate(x - r * .5f, y - r * .5f);
+            g.pose().scale(width + r, height + r);
+            g.blit(UiPipelines.ROUNDED, id, 0, 0, -.5f * u, -.5f * v, 1, 1, u, v, 4096, 4096, color);
+        } finally { g.pose().popMatrix(); }
     }
+
     public static void ring(GuiGraphicsExtractor graphics, float x, float y, float radius, float width, int color) {
         float diameter = radius * 2 + width;
          
@@ -132,6 +126,7 @@ public final class UiSprites {
 
     private static void blit(GuiGraphicsExtractor graphics, Identifier texture, float x, float y, float width, float height,
                              float u,float v,int sourceWidth,int sourceHeight,int pixels,int color) {
+        if (width <= 0 || height <= 0) return;
         graphics.pose().pushMatrix();
         graphics.pose().translate(x, y);
         graphics.pose().scale(width, height);

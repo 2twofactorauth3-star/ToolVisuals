@@ -2,7 +2,7 @@
   "providers": [
     {
       "type": "ttf",
-      "file": "toolvisuals:google-sans-regular.ttf",
+      "file": "toolvisuals:unbounded-regular.ttf",
       "size": 9,
       "oversample": 2,
       "shift": [0, 0]

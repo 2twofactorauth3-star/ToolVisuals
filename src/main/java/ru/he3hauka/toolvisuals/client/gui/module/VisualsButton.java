@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import ru.he3hauka.toolvisuals.client.ToolVisualsClient;
 import ru.he3hauka.toolvisuals.client.gui.animation.Motion;
+import ru.he3hauka.toolvisuals.client.config.MenuAppearance;
 import ru.he3hauka.toolvisuals.client.gui.render.UiPaint;
 import ru.he3hauka.toolvisuals.client.gui.surface.UiPalette;
 import ru.he3hauka.toolvisuals.client.localization.UiI18n;
@@ -15,7 +16,8 @@ import ru.he3hauka.toolvisuals.client.module.VisualModule;
 import ru.he3hauka.toolvisuals.client.module.VisualSetting;
 
 public class VisualsButton extends Button {
-    public enum Kind { TAB, CHIP, GHOST, ICON, SWITCH, OPTION, MODULE, MENU }
+    public enum Kind { TAB, CHIP, PRIMARY, GHOST, ICON, SWITCH, OPTION, MODULE, MENU }
+    MenuAppearance.Alignment sidebarAlignment;
     final Kind kind;
     final UiPaint.Icon icon;
     public final Component detail;
@@ -67,6 +69,14 @@ public class VisualsButton extends Button {
             UiPaint.toggle(graphics, x + (w - 29) / 2f, y + (height - 16) / 2f, on, palette, a);
             return;
         }
+        if (kind == Kind.PRIMARY) {
+            int fill = UiPalette.mix(palette.accent, palette.accentText, .3f * h);
+            UiPaint.rounded(graphics, x, y, w, height, 7, UiPaint.alpha(fill, a));
+            int text = (fill >> 16 & 255) * 299 + (fill >> 8 & 255) * 587 + (fill & 255) * 114 > 140000
+                    ? 0xff111218 : 0xffffffff;
+            UiPaint.centered(graphics, UiPaint.fit(graphics, getMessage(), w - 10, .85f), x, y, w, height, .85f, text, a);
+            return;
+        }
         if(kind!=Kind.MODULE){
             int base=kind==Kind.OPTION?palette.field:kind==Kind.TAB?palette.inset:palette.button;
             int fill=UiPalette.mix(base,palette.hover,h*.7f);
@@ -77,9 +87,25 @@ public class VisualsButton extends Button {
         int foreground = kind==Kind.GHOST||kind==Kind.TAB||kind==Kind.ICON
                 ?UiPalette.mix(palette.muted,palette.text,Math.max(on,h)):palette.text;
         if (kind == Kind.MODULE || kind == Kind.OPTION) foreground = palette.text;
+        if (kind == Kind.ICON && (image == UiPaint.Icon.FLAG_RU || image == UiPaint.Icon.FLAG_GB)) {
+            UiPaint.icon(graphics, image, x + (w - 20) / 2f, y + (height - 20) / 2f, 20, 0xffffffff, a);
+            return;
+        }
         if (kind == Kind.ICON) {
             UiPaint.icon(graphics, image, x + (w - 16) / 2f, y + (height - 16) / 2f, 16,
                     icon == UiPaint.Icon.STAR && chosen ? palette.accentText : foreground, a);
+            return;
+        }
+        if (sidebarAlignment != null) {
+            float size = 14, gap = 6, scale = .82f;
+            String label = UiPaint.fit(graphics, getMessage(), w - size - gap - 20, scale);
+            float left = x + UiMenuLayout.categoryStart(sidebarAlignment, w, size + gap + UiPaint.textWidth(graphics, label, scale));
+            if (on > .01f) {
+                float edge = sidebarAlignment == MenuAppearance.Alignment.RIGHT ? x + w - 4 : x + 2;
+                UiPaint.rounded(graphics, edge, y + 7, 2, height - 14, 1, UiPaint.alpha(palette.accent, on * a));
+            }
+            UiPaint.icon(graphics, image, left, y + (height - size) / 2, size, UiPalette.mix(foreground, palette.accentText, on), a);
+            UiPaint.baseline(graphics, label, left + size + gap, UiPaint.textBaseline(graphics, y, height, scale), scale, foreground, a);
             return;
         }
         if (kind == Kind.TAB && icon != null) {
@@ -118,8 +144,9 @@ public class VisualsButton extends Button {
         float baseline = UiPaint.textBaseline(graphics, y, header, labelScale);
         UiPaint.baseline(graphics, label, tx, baseline, labelScale, foreground, a);
         if (kind == Kind.MODULE) {
-            UiPaint.baseline(graphics, UiPaint.fit(graphics, detail, w - 24, .8f), tx,
-                    UiPaint.textBaseline(graphics, y + header - 1, height - header - 3, .8f), .8f, palette.muted, a);
+            float detailScale = height == 52 ? .73f : .8f;
+            UiPaint.baseline(graphics, UiPaint.fit(graphics, detail, w - 18, detailScale), tx,
+                    UiPaint.textBaseline(graphics, y + header - 1, height - header - 3, detailScale), detailScale, palette.muted, a);
         }
         if ((kind == Kind.MODULE && selected != null) || kind == Kind.OPTION)
             UiPaint.toggle(graphics, x + w - 39, y + (header - 16) / 2f, on, palette, a);

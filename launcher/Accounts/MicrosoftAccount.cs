@@ -15,7 +15,7 @@ public sealed class MicrosoftAccount(SettingsStore settings, LauncherLog log, Ac
     private readonly HttpClient client = new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(45) };
     private const string Authority = "https://login.microsoftonline.com/consumers/oauth2/v2.0/";
     private const string Scope = "XboxLive.signin offline_access";
-    private string ClientId() => Guid.TryParse(settings.Current.MicrosoftClientId, out _) ? settings.Current.MicrosoftClientId : throw new InvalidOperationException("Enter your Microsoft application's client ID in settings. The application must allow personal Microsoft accounts and public client/device-code authentication.");
+    private string ClientId() => Guid.TryParse(settings.Current.MicrosoftClientId, out _) ? settings.Current.MicrosoftClientId : throw new LauncherProblem("invalidMicrosoftId", "Enter your Microsoft application's client ID in settings. The application must allow personal Microsoft accounts and public client/device-code authentication.");
     public async Task<GameAccount> SignInAsync(Action<DeviceCode> display, CancellationToken token)
     {
         string clientId = ClientId();
@@ -34,7 +34,7 @@ public sealed class MicrosoftAccount(SettingsStore settings, LauncherLog log, Ac
             string error = json.RootElement.TryGetProperty("error", out var name) ? name.GetString()! : "unknown_error";
             if (error == "authorization_pending") continue;
             if (error == "slow_down") { interval = Math.Min(30, interval + 5); continue; }
-            throw new InvalidOperationException("Microsoft sign-in: " + error);
+            throw new LauncherProblem("signInFailed", "Microsoft sign-in: " + error);
         }
         throw new TimeoutException("Microsoft sign-in code expired. Try signing in again.");
     }
@@ -42,7 +42,7 @@ public sealed class MicrosoftAccount(SettingsStore settings, LauncherLog log, Ac
     {
         if (!settings.Current.UseMicrosoft) return GameAccount.Offline(settings.Current.Nickname);
         string refresh = SecretProtection.Open(settings.Current.RefreshToken); log.Protect(refresh);
-        if (refresh.Length == 0) throw new InvalidOperationException("Sign in to Microsoft again");
+        if (refresh.Length == 0) throw new LauncherProblem("signInFailed", "Sign in to Microsoft again");
         using var json = await FormAsync("token", new() { ["client_id"] = ClientId(), ["grant_type"] = "refresh_token", ["refresh_token"] = refresh, ["scope"] = Scope }, token);
         return await CompleteAsync(json.RootElement, token);
     }
@@ -60,7 +60,7 @@ public sealed class MicrosoftAccount(SettingsStore settings, LauncherLog log, Ac
         using var request = new HttpRequestMessage(HttpMethod.Get, "https://api.minecraftservices.com/minecraft/profile");
         request.Headers.Authorization = new("Bearer", access);
         using var response = await client.SendAsync(request, token);
-        if (!response.IsSuccessStatusCode) throw new InvalidOperationException("Minecraft profile is unavailable (HTTP " + (int)response.StatusCode + "). Check that this Microsoft account owns Java Edition and is allowed to use this application.");
+        if (!response.IsSuccessStatusCode) throw new LauncherProblem("profileMissing", "Minecraft profile is unavailable (HTTP " + (int)response.StatusCode + "). Check that this Microsoft account owns Java Edition and is allowed to use this application.");
         using var profile = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(token), cancellationToken: token);
         string name = profile.RootElement.GetProperty("name").GetString()!;
         string id = profile.RootElement.GetProperty("id").GetString()!;
@@ -71,13 +71,13 @@ public sealed class MicrosoftAccount(SettingsStore settings, LauncherLog log, Ac
     private async Task<JsonDocument> FormAsync(string route, Dictionary<string, string> values, CancellationToken token)
     {
         using var response = await client.PostAsync(Authority + route, new FormUrlEncodedContent(values), token);
-        if (!response.IsSuccessStatusCode) throw new InvalidOperationException("Microsoft " + route + " request failed (HTTP " + (int)response.StatusCode + "). Check the application ID and its public-client authentication settings.");
+        if (!response.IsSuccessStatusCode) throw new LauncherProblem("signInFailed", "Microsoft " + route + " request failed (HTTP " + (int)response.StatusCode + "). Check the application ID and its public-client authentication settings.");
         return await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(token), cancellationToken: token);
     }
     private async Task<JsonDocument> PostAsync(string url, object value, CancellationToken token)
     {
         using var response = await client.PostAsJsonAsync(url, value, token);
-        if (!response.IsSuccessStatusCode) throw new InvalidOperationException("Account authentication failed at " + new Uri(url).Host + " (HTTP " + (int)response.StatusCode + ")");
+        if (!response.IsSuccessStatusCode) throw new LauncherProblem("signInFailed", "Account authentication failed at " + new Uri(url).Host + " (HTTP " + (int)response.StatusCode + ")");
         return await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(token), cancellationToken: token);
     }
     public void Dispose() => client.Dispose();

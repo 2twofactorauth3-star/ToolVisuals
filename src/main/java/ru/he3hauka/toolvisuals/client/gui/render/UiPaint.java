@@ -13,7 +13,7 @@ import ru.he3hauka.toolvisuals.client.nameprotect.NameProtect;
 import ru.he3hauka.toolvisuals.client.optimization.Optimizations;
 
 public final class UiPaint {
-    public enum Icon { CLOSE, SEARCH, SUN, MOON, KEYBOARD, BACK, ARROW, WORLD, PLAYER, RENDER, HUD, CAMERA, EYE, SETTINGS, RESET, CHECK, STAR, STAR_FILLED, PLUS, PING, CLOCK, FPS, VERSIONS, REALMS, CHEVRON, MUSIC, PLAY, PAUSE, PREVIOUS, NEXT, STOP, SHUFFLE, REPEAT, SPEAKER, SPEAKER_OFF }
+    public enum Icon { KEY, FLAG_RU, FLAG_GB, CLOSE, SEARCH, SUN, MOON, KEYBOARD, BACK, ARROW, WORLD, PLAYER, RENDER, HUD, CAMERA, EYE, SETTINGS, RESET, CHECK, STAR, STAR_FILLED, PLUS, PING, CLOCK, FPS, VERSIONS, REALMS, CHEVRON, MUSIC, PLAY, PAUSE, PREVIOUS, NEXT, STOP, SHUFFLE, REPEAT, SPEAKER, SPEAKER_OFF }
 
     private UiPaint() {}
 
@@ -31,7 +31,10 @@ public final class UiPaint {
 
     public static void material(GuiGraphicsExtractor g,UiSurface surface,boolean light,
                                 float x,float y,float width,float height,float scale,float opacity) {
-        UiSprites.material(g,surface,light,x,y,width,height,scale,opacity);
+        boolean batch = Optimizations.enabled(VisualSetting.OPT_FAST_HUD);
+        if (batch) { UiShapeBatch.begin(); }
+        try { UiSprites.material(g,surface,light,x,y,width,height,scale,opacity); }
+        finally { if (batch) { UiShapeBatch.end(); } }
     }
 
     public static void clippedGlow(GuiGraphicsExtractor g,float x,float y,float width,float height,float corner,float cx,float cy,float radius,int color,float opacity) {
@@ -51,19 +54,7 @@ public final class UiPaint {
         if (width <= 0 || height <= 0 || color >>> 24 == 0) return;
         float r = Math.max(0, Math.min(radius, Math.min(width, height) / 2));
         if (r == 0) { rectangle(graphics, x, y, width, height, color); return; }
-        if (Optimizations.enabled(
-                VisualSetting.OPT_FAST_HUD)) {
-            UiShapeBatch.begin();
-            try { UiSprites.rounded(graphics, x, y, width, height, r, color); } finally { UiShapeBatch.end(); }
-            return;
-        }
-        rectangle(graphics, x, y + r, width, height - 2 * r, color);
-        rectangle(graphics, x + r, y, width - 2 * r, r, color);
-        rectangle(graphics, x + r, y + height - r, width - 2 * r, r, color);
-        UiSprites.corner(graphics, x, y, r, 0, color);
-        UiSprites.corner(graphics, x + width - r, y, r, 1, color);
-        UiSprites.corner(graphics, x, y + height - r, r, 2, color);
-        UiSprites.corner(graphics, x + width - r, y + height - r, r, 3, color);
+        UiSprites.rounded(graphics, x, y, width, height, r, color);
     }
 
     public static void surface(GuiGraphicsExtractor graphics,float x,float y,float width,float height,float radius,int fill,int border,float opacity){
@@ -74,7 +65,7 @@ public final class UiPaint {
     public static void shadow(GuiGraphicsExtractor graphics, float x, float y, float width, float height, float radius, float opacity) {
         for (int spread = 12; spread >= 1; spread--) {
             rounded(graphics, x - spread, y - spread / 2f + 3, width + spread * 2,
-                    height + spread + 3, radius + spread, alpha(0x03000000, opacity));
+                    height + spread + 3, radius + spread, alpha(0x03201933, opacity));
         }
     }
 

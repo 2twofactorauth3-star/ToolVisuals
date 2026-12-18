@@ -1,3 +1,4 @@
+using ToolLauncher.Core;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 
@@ -12,7 +13,7 @@ public sealed record MemoryBudget(long TotalMiB)
 
     public void EnsureSupported()
     {
-        if (!Supported) throw new InvalidOperationException("ToolLauncher requires at least 2 GB of installed RAM (1024 MB for Minecraft). / Для ToolLauncher нужно не менее 2 ГБ ОЗУ (1024 МБ для Minecraft).");
+        if (!Supported) throw new LauncherProblem("lowMemory", "ToolLauncher requires at least 2 GB of installed RAM (1024 MB for Minecraft). / Для ToolLauncher нужно не менее 2 ГБ ОЗУ (1024 МБ для Minecraft).");
     }
 
     public int Clamp(int memoryMiB)

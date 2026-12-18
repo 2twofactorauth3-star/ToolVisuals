@@ -7,6 +7,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.BossEvent;
 import ru.he3hauka.toolvisuals.client.*;
 import ru.he3hauka.toolvisuals.client.gui.render.UiPaint;
+import ru.he3hauka.toolvisuals.client.hud.layout.HudPanels;
 import ru.he3hauka.toolvisuals.client.gui.surface.UiPalette;
 import ru.he3hauka.toolvisuals.client.hud.HudFormats;
 import ru.he3hauka.toolvisuals.client.hud.layout.HudElement;
@@ -36,7 +37,7 @@ public final class BossBars {
         for(int i=0;i<rows.size();i++) {
             var row=rows.get(i);float top=y+i*30;
             String name=row.title()+(row.count()>1?" ×"+row.count():"");
-            UiPaint.rounded(g,x,top,w,28,6,palette.hudPanel);
+            HudPanels.panel(g,x,top,w,28,6,palette.hudPanel);
             UiPaint.centered(g,UiPaint.fit(g,Component.literal(name),w-14,.78f),x,top,w,18,.78f,palette.text,1);
             UiPaint.rounded(g,x+7,top+20,w-14,3,1.5f,palette.track);
             UiPaint.rounded(g,x+7,top+20,(w-14)*row.progress(),3,1.5f,row.color());

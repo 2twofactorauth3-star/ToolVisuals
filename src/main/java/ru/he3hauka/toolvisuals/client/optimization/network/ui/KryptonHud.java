@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import ru.he3hauka.toolvisuals.client.ToolVisualsClient;
 import ru.he3hauka.toolvisuals.client.gui.render.UiPaint;
+import ru.he3hauka.toolvisuals.client.hud.layout.HudPanels;
 import ru.he3hauka.toolvisuals.client.gui.surface.UiPalette;
 import ru.he3hauka.toolvisuals.client.hud.HudFormats;
 import ru.he3hauka.toolvisuals.client.hud.layout.HudElement;
@@ -46,7 +47,7 @@ public final class KryptonHud {
         float x=HudFormats.position(g.guiWidth()/scale,width,HudPlacement.value(KRYPTON_X)),y=HudFormats.position(g.guiHeight()/scale,height,HudPlacement.value(KRYPTON_Y));
         g.pose().pushMatrix();g.pose().scale(scale,scale);
         HudPlacement.place(g,HudElement.KRYPTON,x,y,width,height);
-        UiPaint.rounded(g,x,y,width,height,8,palette.hudPanel);
+        HudPanels.panel(g,x,y,width,height,8,palette.hudPanel);
         UiPaint.icon(g,UiPaint.Icon.PING,x+9,y+6,14,palette.accentText,1);
         UiPaint.baseline(g,"KryptonOptimization",x+29,UiPaint.textBaseline(g,y,26,.84f),.84f,palette.text,1);
         for(int i=0;i<labels.length;i++){

@@ -209,7 +209,7 @@ def translate(text,version):
         text=text.replace('.dimension().identifier()', '.dimension().location()')
         text=text.replace('ItemStack.OPTIONAL_UNTRUSTED_STREAM_CODEC','ItemStack.OPTIONAL_STREAM_CODEC')
         text=text.replace('import ru.he3hauka.toolvisuals.mixin.render.RenderPipelinesAccessor;','')
-        text=re.sub(r'\s*RenderPipelinesAccessor.toolvisuals\$register\(UiPipelines.(?:TEXT|RASTER_TEXT|DISTANCE_TEXT)\);','',text)
+        text=re.sub(r'\s*RenderPipelinesAccessor.toolvisuals\$register\(UiPipelines.(?:TEXT|RASTER_TEXT|DISTANCE_TEXT|ROUNDED)\);','',text)
         text=re.sub(r'KeyMapping.Category category = KeyMapping.Category.register\(\s*ResourceLocation.fromNamespaceAndPath\("toolvisuals", "main"\)\);', 'String category = "key.categories.toolvisuals";',text)
         text=text.replace('import net.minecraft.world.item.component.TooltipDisplay;', '')
         text=text.replace('var display = stack.getOrDefault(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT);','boolean hidden=stack.has(DataComponents.HIDE_TOOLTIP)||stack.has(DataComponents.HIDE_ADDITIONAL_TOOLTIP);')

@@ -17,17 +17,18 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        LauncherPaths? paths = null;
         try
         {
-            MemoryBudget memory = MemoryBudget.Detect();
-            memory.EnsureSupported();
             string? dataRoot = null;
             for (int index = 0; index < e.Args.Length; index++)
                 if (e.Args[index] == "--data-root" && index + 1 < e.Args.Length) dataRoot = Path.GetFullPath(e.Args[++index]);
-            var paths = new LauncherPaths(dataRoot);
+            paths = new LauncherPaths(dataRoot);
+            MemoryBudget memory = MemoryBudget.Detect();
+            memory.EnsureSupported();
             string identity = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(paths.Root.ToLowerInvariant())))[..20];
             singleInstance = new Mutex(true, "Local\\ToolLauncher-" + identity, out bool created);
-            if (!created) { MessageBox.Show("ToolLauncher is already running.", "ToolLauncher"); Shutdown(); return; }
+            if (!created) { ApplyStartupLanguage(paths); MessageBox.Show(LauncherLanguage.Get("alreadyRunning"), "ToolLauncher"); Shutdown(); return; }
             services = new(paths.Root, memory: memory);
             services.Log.Info($"ToolLauncher {LauncherBuild.Version} started");
             Native.NativeJarScanner.VerifyAbi();
@@ -43,14 +44,22 @@ public partial class App : Application
         }
         catch (Exception error)
         {
+            if (paths != null) ApplyStartupLanguage(paths);
             services?.Log.Error("Start ToolLauncher", error);
-            MessageBox.Show(error.Message, "ToolLauncher", MessageBoxButton.OK, MessageBoxImage.Error); Shutdown(1);
+            MessageBox.Show(ErrorNotice.From(error).Text, "ToolLauncher", MessageBoxButton.OK, MessageBoxImage.Error); Shutdown(1);
         }
+    }
+    private static void ApplyStartupLanguage(LauncherPaths paths)
+    {
+        // An early failure may occur before the settings service exists.
+        try { LauncherLanguage.Apply(AtomicJson.Read<LauncherSettings>(paths.Settings).Language); }
+        catch (Exception error) when (error is IOException or InvalidDataException
+            or UnauthorizedAccessException or System.Text.Json.JsonException) { LauncherLanguage.Apply("en"); }
     }
     private void UiError(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         services?.Log.Error("Launcher interface", e.Exception);
-        MessageBox.Show(e.Exception.Message, "ToolLauncher", MessageBoxButton.OK, MessageBoxImage.Error); e.Handled = true;
+        MessageBox.Show(ErrorNotice.From(e.Exception).Text, "ToolLauncher", MessageBoxButton.OK, MessageBoxImage.Error); e.Handled = true;
     }
     protected override void OnExit(ExitEventArgs e)
     {

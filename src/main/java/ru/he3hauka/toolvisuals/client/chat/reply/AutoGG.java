@@ -47,7 +47,8 @@ public final class AutoGG {
         var reply = TRACKER.death(victim.getUUID(), victim.getName().getString(), client.player.getUUID(), (enabled & 1) != 0, (enabled & 2) != 0, System.nanoTime());
         if (reply == null) return;
         var preset = reply.win ? AUTO_WIN_PRESET : AUTO_LOSE_PRESET;
-        String text = ReplyPresets.message(reply.win, (int)ToolVisualsClient.CONFIG.value(preset), reply.player);
+        var config = ToolVisualsClient.CONFIG;
+        String text = ReplyPresets.message(reply.win, (int)config.value(preset), reply.player, config.autoReply(reply.win));
         if (text != null) client.getConnection().sendChat(text);
     }
 }

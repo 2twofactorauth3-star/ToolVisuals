@@ -30,7 +30,7 @@ public final class MsdfFontGenerator {
         return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(path)));
     }
     private static void generate(Path folder,Path tool,String face) throws Exception {
-        Path source=folder.resolve("google-sans-"+face+".ttf");
+        Path source=folder.resolve("unbounded-"+face+".ttf");
         Font font;
         try(var input=Files.newInputStream(source)){font=Font.createFont(Font.TRUETYPE_FONT,input).deriveFont((float)EM);}
         var selected=new LinkedHashSet<Integer>();

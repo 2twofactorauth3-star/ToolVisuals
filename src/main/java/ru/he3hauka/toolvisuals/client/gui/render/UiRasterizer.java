@@ -60,6 +60,34 @@ final class UiRasterizer {
         Graphics2D g = graphics(image);
         g.scale(pixels / 16f, pixels / 16f);
         switch (icon) {
+            case FLAG_RU, FLAG_GB -> {
+                g.scale(.5, .5);
+                g.translate(1, 6);
+                g.fillRoundRect(0, 0, 30, 20, 5, 5);
+                g.setComposite(java.awt.AlphaComposite.SrcAtop);
+                if (icon == UiPaint.Icon.FLAG_RU) {
+                    g.setColor(new Color(0x2359ba));
+                    g.fillRect(0, 7, 30, 6);
+                    g.setColor(new Color(0xd62d48));
+                    g.fillRect(0, 13, 30, 7);
+                } else {
+                    g.setColor(new Color(0x253a78));
+                    g.fillRect(0, 0, 30, 20);
+                    Color red = new Color(0xc92749);
+                    for (Color color : new Color[]{Color.WHITE, red}) {
+                        g.setColor(color);
+                        g.setStroke(new BasicStroke(color == red ? 1.5f : 5));
+                        line(g, 0, 0, 30, 20);
+                        line(g, 30, 0, 0, 20);
+                    }
+                    g.setColor(Color.WHITE);
+                    g.fillRect(12, 0, 6, 20);
+                    g.fillRect(0, 7, 30, 6);
+                    g.setColor(red);
+                    g.fillRect(13, 0, 4, 20);
+                    g.fillRect(0, 8, 30, 4);
+                }
+            }
             case SPEAKER, SPEAKER_OFF -> {path(g,2,6,5,6,8,3,8,13,5,10,2,10,2,6);if(icon==UiPaint.Icon.SPEAKER_OFF){line(g,10.5f,6,14,10);line(g,10.5f,10,14,6);}else{path(g,10.5f,5,12,6.5f,12,9.5f,10.5f,11);path(g,12.5f,2.5f,14.5f,5,14.5f,11,12.5f,13.5f);}}
             case MUSIC -> {path(g,6,11,6,3,13,1.8f,13,10);ellipse(g,4,11.5f,2,1.6f);ellipse(g,11,10.5f,2,1.6f);line(g,6,5.5f,13,4.2f);}
             case PLAY -> {var triangle=new Path2D.Float();triangle.moveTo(5,2.8);triangle.lineTo(13,8);triangle.lineTo(5,13.2);triangle.closePath();g.fill(triangle);}
@@ -101,6 +129,11 @@ final class UiRasterizer {
                     line(g, 8 + (float)Math.cos(angle) * 4.5f, 8 + (float)Math.sin(angle) * 4.5f,
                             8 + (float)Math.cos(angle) * 6.2f, 8 + (float)Math.sin(angle) * 6.2f);
                 }
+            }
+            case KEY -> {
+                ellipse(g, 10.8f, 5.2f, 3.6f, 3.6f);
+                path(g, 8.2f, 7.8f, 2, 14, 2, 11);
+                line(g, 4.5f, 11.5f, 6, 13);
             }
             case KEYBOARD -> {
                 g.draw(new RoundRectangle2D.Float(1.5f, 3, 13, 10, 3, 3));

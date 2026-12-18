@@ -5,6 +5,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ChatScreen;
 import ru.he3hauka.toolvisuals.client.ToolVisualsClient;
 import ru.he3hauka.toolvisuals.client.gui.render.UiPaint;
+import ru.he3hauka.toolvisuals.client.hud.layout.HudPanels;
+import ru.he3hauka.toolvisuals.client.hud.layout.HudStyle;
 import ru.he3hauka.toolvisuals.client.gui.surface.UiPalette;
 import ru.he3hauka.toolvisuals.client.hud.HudFormats;
 import ru.he3hauka.toolvisuals.client.hud.layout.HudElement;
@@ -37,7 +39,7 @@ public final class MusicHud {
         float x=HudFormats.position(g.guiWidth()/scale,w,HudPlacement.value(MUSIC_X)),y=HudFormats.position(g.guiHeight()/scale,h,HudPlacement.value(MUSIC_Y));
         g.pose().pushMatrix(); g.pose().scale(scale,scale); HudPlacement.place(g,HudElement.MUSIC,x,y,w,h);
         try {
-            UiPaint.rounded(g,x,y,w,h,8,palette.hudPanel);
+            HudPanels.panel(g,x,y,w,h,8,palette.hudPanel);
             boolean canMute=layout.controls()&&MediaAction.MUTE.available(session);
             float tx=x+layout.textX(),textWidth=w-layout.textX()-(canMute?52:28);
             if (layout.cover()) MusicPaint.cover(g,session==PREVIEW?"":snapshot.artworkKey(),x+9,y+8,layout.artist()?40:32,palette);
@@ -49,7 +51,12 @@ public final class MusicHud {
                 MusicPaint.label(g,session.title().isEmpty()?MusicPaint.text("untitled").getString():session.title(),tx,y+18,textWidth,20,.84f,palette.text);
                 if (layout.artist()) MusicPaint.label(g,session.artist(),tx,y+37,w-layout.textX()-10,14,.66f,palette.muted);
             }
-            UiPaint.icon(g,UiPaint.Icon.MUSIC,x+w-24,y+8,14,palette.muted,1);
+            if(session!=null && session.playing() && HudPanels.style(HudElement.MUSIC).preset()!=HudStyle.Preset.CLASSIC) {
+                for(int i=0;i<4;i++) {
+                    float bar=4+4*(1+(float)Math.sin(System.nanoTime()*8e-9+i*1.6));
+                    UiPaint.rounded(g,x+w-25+i*4,y+20-bar,2.5f,bar,1,palette.accent);
+                }
+            } else UiPaint.icon(g,UiPaint.Icon.MUSIC,x+w-24,y+8,14,palette.muted,1);
             if(canMute)MusicPaint.control(g,session.volume().muted()?UiPaint.Icon.SPEAKER_OFF:UiPaint.Icon.SPEAKER,x+w-50,y+3,24,true,session.volume().muted(),false,palette);
             long now=System.nanoTime();
             if (layout.progress()) MusicPaint.progress(g,x+10,y+layout.contentHeight()+2,w-20,session==null?0:session.progress(snapshot.received(),now),MediaAction.SEEK.available(session),palette);

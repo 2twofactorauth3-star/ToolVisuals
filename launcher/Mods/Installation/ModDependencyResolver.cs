@@ -39,10 +39,10 @@ internal sealed class ModDependencyResolver(RemoteClient remote, IModSource sour
         ModArchive.Validate(metadata, target);
         if (provided.Contains(metadata.Id) && !existing.ContainsKey(metadata.Id))
         {
-            if (root) throw new InvalidOperationException(metadata.Name + " is already included in ToolVisuals. Use its in-game settings.");
+            if (root) throw new LauncherProblem("modBundled", metadata.Name + " is already included in ToolVisuals. Use its in-game settings.");
             return;
         }
-        if (metadata.Id == "toolvisuals") throw new InvalidOperationException("ToolVisuals is managed by the launcher");
+        if (metadata.Id == "toolvisuals") throw new LauncherProblem("modBundled", "ToolVisuals is managed by the launcher");
         if (provided.Contains(metadata.Id) && !root || plan.Any(item => item.Metadata.Id == metadata.Id)) return;
         plan.Add(new(release, metadata, staged));
         provided.Add(metadata.Id);

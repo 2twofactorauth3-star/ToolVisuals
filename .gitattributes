@@ -18,3 +18,5 @@ gradlew.bat text eol=crlf
 launcher/licenses/* -whitespace
 src/main/resources/assets/toolvisuals/font/google-sans-ofl.txt whitespace=-blank-at-eol
 components/viafabricplus/src/targets/**/resources/assets/viafabricplus/lang/*.json -whitespace
+src/main/resources/assets/toolvisuals/font/unbounded-ofl.txt -text whitespace=-blank-at-eol
+launcher/Assets/Fonts/unbounded-ofl.txt -text whitespace=-blank-at-eol

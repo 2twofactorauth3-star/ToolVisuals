@@ -58,13 +58,24 @@ public enum UiSurface {
             }
             float coverage=Math.clamp(.5f-distance*DENSITY,0,1);
             float inside=Math.clamp(.5f-(distance+.7f)*DENSITY,0,1);
-            int surface=over(UiPaint.alpha(fill,inside),UiPaint.alpha(rim,coverage-inside));
+            // Rim and fill occupy disjoint areas of the same pixel. Compositing
+            // them as overlapping layers let the dark backing bleed through.
+            int surface=covered(fill,inside,rim,coverage-inside);
             float outside=Math.max(0,distance),sigma=this==GLASS?5:3;
             float glow=(float)Math.exp(-outside*outside/(2*sigma*sigma));
-            int shade=this==ACTIVE?0x429763e6:this==EMBLEM?0x288b59d8:this==GLASS?0x22000000:0x10000000;
+            int shade=this==ACTIVE?0x429763e6:this==EMBLEM?0x288b59d8:this==GLASS?0x20231a39:0x10231a39;
             image.setRGB(px,py,over(surface,UiPaint.alpha(shade,glow)));
         }
         return image;
+    }
+
+    static int covered(int fill,float inside,int rim,float edge) {
+        float a=(fill>>>24)*inside, b=(rim>>>24)*edge, sum=a+b;
+        if (sum<=0) return 0;
+        int result=Math.round(sum)<<24;
+        for(int shift=0;shift<=16;shift+=8)
+            result|=Math.round(((fill>>>shift&255)*a+(rim>>>shift&255)*b)/sum)<<shift;
+        return result;
     }
 
     private static int over(int front,int back) {

@@ -51,9 +51,26 @@ public final class DistanceFont {
     public Glyph glyph(int code){return code>=0&&code<glyphs.length?glyphs[code]:null;}
     private static long pairKey(int first,int second){return (long)first<<32|second&0xffffffffL;}
     public float kerning(int first,int second){if(first<0)return 0;int index=Arrays.binarySearch(kerningPairs,pairKey(first,second));return index<0?0:kerningAdvances[index];}
+    /** AWT starts a new shaping run on a script change, even after neutral spaces. */
+    public static int script(int code,int previous) {
+        if(code>=0x400 && code<0x530) return 2;
+        if(code>='A' && code<='Z' || code>='a' && code<='z' || code>=0xc0 && code<=0xff && Character.isLetter(code)) return 1;
+        return previous;
+    }
     public float width(String text){
-        float width=0;int previous=-1;
-        for(int i=0;i<text.length();){int code=text.codePointAt(i);i+=Character.charCount(code);int type=Character.getType(code);var glyph=glyph(code);if(glyph==null||type==Character.NON_SPACING_MARK||type==Character.COMBINING_SPACING_MARK||type==Character.ENCLOSING_MARK||type==Character.FORMAT)return Float.NaN;width+=kerning(previous,code)+glyph.advance;previous=code;}
+        float width=0;
+        int previous=-1,run=0;
+        for(int i=0;i<text.length();) {
+            int code=text.codePointAt(i); i+=Character.charCount(code);
+            int type=Character.getType(code);
+            var glyph=glyph(code);
+            if(glyph==null || type==Character.NON_SPACING_MARK || type==Character.COMBINING_SPACING_MARK
+                    || type==Character.ENCLOSING_MARK || type==Character.FORMAT) return Float.NaN;
+            int next=script(code,run);
+            if(run==0 || run==next) width+=kerning(previous,code);
+            width+=glyph.advance;
+            previous=code; run=next;
+        }
         return width;
     }
 }

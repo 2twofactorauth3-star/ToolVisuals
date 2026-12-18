@@ -52,15 +52,20 @@ public sealed class SettingsStore
     public SettingsStore(LauncherPaths paths, LauncherLog log, MemoryBudget? memory = null)
     {
         this.paths = paths; this.log = log; Memory = memory ?? MemoryBudget.Detect(); Memory.EnsureSupported(); ExistedOnStartup = File.Exists(paths.Settings);
-        try { var loaded = AtomicJson.Read<LauncherSettings>(paths.Settings).Validate(); Current = loaded with { MemoryMiB = Memory.Clamp(loaded.MemoryMiB) }; }
+        LauncherSettings? loaded = null;
+        try
+        {
+            loaded = AtomicJson.Read<LauncherSettings>(paths.Settings);
+            Current = loaded.Validate() with { MemoryMiB = Memory.Clamp(loaded.MemoryMiB) };
+        }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or InvalidOperationException)
         {
-            Current = new LauncherSettings { MemoryMiB = Memory.Clamp(4096) }; LoadError = error; log.Error("Read launcher settings; original file has been preserved", error);
+            Current = new LauncherSettings { MemoryMiB = Memory.Clamp(4096), Language = loaded?.Language == "ru" ? "ru" : "en" }; LoadError = error; log.Error("Read launcher settings; original file has been preserved", error);
         }
     }
     public void Save(LauncherSettings next)
     {
-        if (LoadError != null) throw new InvalidOperationException("Settings could not be read. Move launcher.json aside before saving new settings.", LoadError);
+        if (LoadError != null) throw new LauncherProblem("settingsFailed", "Settings could not be read. Move launcher.json aside before saving new settings.", LoadError);
         next = next.Validate() with { MemoryMiB = Memory.Clamp(next.MemoryMiB) };
         AtomicJson.Write(paths.Settings, next);
         Current = next;

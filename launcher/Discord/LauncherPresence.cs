@@ -80,6 +80,7 @@ public sealed class LauncherPresence : IAsyncDisposable
                 }
             }
             catch (OperationCanceledException) when (shutdown.IsCancellationRequested) { break; }
+            catch (UnauthorizedAccessException) { Status = "Discord IPC access denied"; }
             catch (Exception error) when (error is IOException or TimeoutException or OperationCanceledException or InvalidOperationException or JsonException)
             {
                 Status = "Reconnecting"; log.Error("Discord RPC session", error);
@@ -135,6 +136,7 @@ public sealed class LauncherPresence : IAsyncDisposable
             try { await pipe.ConnectAsync(100, token); return pipe; }
             catch (TimeoutException) { pipe.Dispose(); }
             catch (IOException) { pipe.Dispose(); }
+            catch { pipe.Dispose(); throw; }
         }
         return null;
     }

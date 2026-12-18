@@ -1,7 +1,8 @@
 package ru.he3hauka.toolvisuals.client.config;
 
 public record MenuAppearance(Layout layout, Opening opening, Density density, Accent accent, boolean translucent,
-                             boolean activeStripe) {
+                             boolean activeStripe, Alignment alignment) {
+    public enum Alignment { LEFT, RIGHT, FREE }
     public enum Layout { NEW, OLD }
     public enum Opening { SLIDE, FADE, INSTANT }
     public enum Density { GRID, LIST }
@@ -15,9 +16,10 @@ public record MenuAppearance(Layout layout, Opening opening, Density density, Ac
         }
     }
 
-    public static final MenuAppearance DEFAULT = new MenuAppearance(Layout.NEW, Opening.SLIDE, Density.GRID, Accent.DEFAULT, false, false);
+    public static final MenuAppearance DEFAULT = new MenuAppearance(Layout.NEW, Opening.SLIDE, Density.GRID, Accent.DEFAULT, false, false, Alignment.LEFT);
 
     public MenuAppearance {
+        if (alignment == null) alignment = Alignment.LEFT;
         if (layout == null) layout = Layout.NEW;
         if (opening == null) opening = Opening.SLIDE;
         if (density == null) density = Density.GRID;

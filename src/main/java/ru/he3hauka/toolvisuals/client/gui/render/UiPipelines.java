@@ -18,5 +18,10 @@ public final class UiPipelines {
             .withLocation(Identifier.fromNamespaceAndPath("toolvisuals","pipeline/ui_distance_text"))
             .withFragmentShader(Identifier.fromNamespaceAndPath("toolvisuals","core/ui_distance_text"))
             .build();
+    public static final RenderPipeline ROUNDED=RenderPipeline.builder(RenderPipelinesAccessor.toolvisuals$guiTexturedSnippet())
+            .withLocation(Identifier.fromNamespaceAndPath("toolvisuals","pipeline/ui_rounded"))
+            .withVertexShader(Identifier.fromNamespaceAndPath("toolvisuals","core/ui_rounded"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath("toolvisuals","core/ui_rounded"))
+            .build();
     private UiPipelines() {}
 }

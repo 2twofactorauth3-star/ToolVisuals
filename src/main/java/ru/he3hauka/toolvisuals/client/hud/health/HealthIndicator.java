@@ -6,6 +6,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import ru.he3hauka.toolvisuals.client.ToolVisualsClient;
 import ru.he3hauka.toolvisuals.client.gui.render.UiPaint;
+import ru.he3hauka.toolvisuals.client.hud.layout.HudPanels;
 import ru.he3hauka.toolvisuals.client.gui.surface.UiPalette;
 import ru.he3hauka.toolvisuals.client.hud.layout.HudElement;
 import ru.he3hauka.toolvisuals.client.hud.layout.HudPlacement;
@@ -55,7 +56,7 @@ public final class HealthIndicator {
         float y=graphics.guiHeight()*HudPlacement.value(HEALTH_INDICATOR_Y)/100-height/2;
         graphics.pose().pushMatrix();
         HudPlacement.place(graphics,HudElement.HIT_HEALTH,x,y,width,height);
-        if(config.flag(HEALTH_INDICATOR_BACKGROUND))UiPaint.rounded(graphics,x,y,width,height,4,palette.hudPanel);
+        if(config.flag(HEALTH_INDICATOR_BACKGROUND))HudPanels.panel(graphics,x,y,width,height,4,palette.hudPanel);
         float baseline=UiPaint.textBaseline(graphics,y,height,textScale);
         UiPaint.baseline(graphics,label,x+padding+.5f,baseline+.5f,textScale,0xff000000,.45f);
         UiPaint.baseline(graphics,label,x+padding,baseline,textScale,0xff000000|config.color(HealthStyle.color(hp)),1);
