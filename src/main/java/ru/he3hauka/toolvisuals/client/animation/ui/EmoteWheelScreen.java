@@ -41,7 +41,7 @@ public final class EmoteWheelScreen extends Screen {
     @Override protected void init() {
         var viewport=new UiViewport(width,height,minecraft.getWindow().getGuiScale());scale=Math.min(viewport.scale,Math.min(width/580f,height/590f));cx=width/scale/2;cy=height/scale/2+12;frame=previewStart=System.nanoTime();
         var widgets=new ArrayList<VisualsButton>();
-        for(var category:EmoteGroup.values())widgets.add(addWidget(new VisualsButton(Math.round(cx-247+category.ordinal()*100),Math.round(cy-224),94,30,tr("group."+category.id),VisualsButton.Kind.CHIP,null,Component.empty(),()->category(category),()->group==category)));
+        for(var category:EmoteGroup.values())widgets.add(addWidget(new VisualsButton(Math.round(cx-280+category.ordinal()*94),Math.round(cy-224),90,30,tr("group."+category.id),VisualsButton.Kind.CHIP,null,Component.empty(),()->category(category),()->group==category)));
         widgets.add(button(cx-134,cy+220,128,tr("back"),this::onClose));
         widgets.add(button(cx+6,cy+220,128,tr("stop"),()->{Emotes.stop(true);minecraft.gui.setScreen(null);}));
         widgets.add(button(cx-134,cy+254,268,UiI18n.tr("toolvisuals.cloud.rooms"),

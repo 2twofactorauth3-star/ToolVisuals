@@ -24,6 +24,7 @@ REPLACEMENTS=[
     ('.gui.hud', '.gui'),
     ('ContainerInput','ClickType'),
     ('ClientTooltipComponentCallback','TooltipComponentCallback'),
+    ('createWorldLookup','createLookup'),
     ('ClientCommands','ClientCommandManager'),
     ('com.mojang.authlib.services.ProfileResult','com.mojang.authlib.yggdrasil.ProfileResult'),
     ('com.mojang.renderpearl.api.pipeline','com.mojang.blaze3d.pipeline'),

@@ -93,7 +93,9 @@ public enum VisualModule {
     KRYPTON_OPTIMIZATION("KryptonOptimization", ModuleCategory.RENDER),
     TICK_SYNC("TickSync", ModuleCategory.PLAYER),
     SMART_AIM("SmartAim", ModuleCategory.PLAYER),
-    SHIELD_STATUS("ShieldStatus", ModuleCategory.HUD);
+    SHIELD_STATUS("ShieldStatus", ModuleCategory.HUD),
+    TALISMAN_INDICATOR("TalismanIndicator", ModuleCategory.RENDER),
+    GRAFFITI("Graffiti", ModuleCategory.RENDER);
 
     public final String title;
     public final String id;

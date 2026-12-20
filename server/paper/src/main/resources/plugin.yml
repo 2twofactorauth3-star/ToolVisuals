@@ -16,5 +16,9 @@ commands:
     usage: /toolvisuals
     permission: toolvisuals.reward
 permissions:
+  toolvisuals.graffiti:
+    default: true
+  toolvisuals.graffiti.moderate:
+    default: op
   toolvisuals.reward:
     default: true

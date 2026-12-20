@@ -14,6 +14,7 @@ public final class EmoteText {
             case JOY -> 0xffc776;
             case AFFECTION -> 0xff87b7;
             case MOOD -> 0x7cebc5;
+            case TRENDS -> 0x49e7ea;
             case TRICKS -> 0xb59aff;
         };
     }

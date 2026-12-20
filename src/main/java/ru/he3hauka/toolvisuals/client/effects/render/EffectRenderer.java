@@ -1,5 +1,6 @@
 package ru.he3hauka.toolvisuals.client.effects.render;
 
+import ru.he3hauka.toolvisuals.client.graffiti.GraffitiSurface;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -20,8 +21,9 @@ public final class EffectRenderer {
     private record RenderFrame(EffectGeometry.Frame effects,SeasonParticles.Snapshot seasons) {}
     private static volatile RenderFrame frame;
     private EffectRenderer() {}
-    public static void clear(){frame=null;}
+    public static void clear(){frame=null;GraffitiSurface.clear();}
     public static void extract(LevelRenderState state,EffectTimeline timeline){
+        GraffitiSurface.extract(state.cameraRenderState.pos);
         var client=Minecraft.getInstance();
         var effects=timeline.snapshot(client.player.getPosition(state.worldPartialTicks),EffectTime.at(state.gameTime-1,state.worldPartialTicks));
         var seasons=SeasonParticles.snapshot();
@@ -34,6 +36,7 @@ public final class EffectRenderer {
                 config.number(CIRCLE_WIDTH),config.number(CIRCLE_GLOW),config.number(TRAIL_SIZE),(int)config.value(TRAIL_DURATION),Math.max(EffectBudget.quality(),FrameMonitor.detail())),seasons);
     }
     public static void submit(SubmitNodeCollector collector){
+        GraffitiSurface.submit(collector);
         var current=frame;if(current==null)return;
         collector.submitCustomGeometry(new PoseStack(),EffectPipeline.TYPE,(matrix,vertices)->{
             long started=Diagnostics.start(Diagnostics.Section.WORLD_SUBMIT);

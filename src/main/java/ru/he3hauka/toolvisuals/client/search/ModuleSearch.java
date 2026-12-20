@@ -57,6 +57,8 @@ public final class ModuleSearch {
     private static String aliases(VisualModule module) {
         return switch(module) {
             case SMART_AIM -> "прицел точка тренировка наведение smart aim practice";
+            case GRAFFITI -> "граффити графити рисунок рисовать спрей graffiti spray paint";
+            case TALISMAN_INDICATOR -> "талисман тотем руна свечение totem rune glint";
             case SHIELD_STATUS -> "щит статус задержка сбит блок cooldown shield status";
             case TICK_SYNC -> "ticksync tick sync synchronization timing packets тики тиксинк синхронизация пакеты задержка пвп";
             case KRYPTON_OPTIMIZATION -> "krypton optimization network packets traffic statistics криптон сеть пакеты трафик статистика оптимизация";

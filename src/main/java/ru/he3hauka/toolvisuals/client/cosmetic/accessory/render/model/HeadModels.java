@@ -20,6 +20,10 @@ public final class HeadModels {
             case WITCH_HAT -> {HeadAccessories.witch(b,far);split=b.mark();}
             case HEADPHONES -> {HeadAccessories.headphones(b,far);split=b.mark();}
             case FLOWER_CROWN -> {HeadAccessories.flowers(b,far);split=b.mark();}
+            case RABBIT -> { FestivalHeads.rabbit(b, far); split = b.mark(); }
+            case SUNRISE -> { FestivalHeads.sunrise(b, far); split = b.mark(); }
+            case MOON -> { FestivalHeads.moon(b, far); split = b.mark(); }
+            case SPROUT -> { FestivalHeads.sprout(b, far); split = b.mark(); }
             case ASTROLABE -> split=HeadAccessories.astrolabe(b,far);
             default -> throw new IllegalArgumentException("Unknown head model");
         }

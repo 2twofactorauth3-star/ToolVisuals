@@ -33,6 +33,10 @@ public enum BackMotion {
             case DRAGONFLY->DRAGONFLY;
             case MECHANICAL->MECHANICAL;
             case ORBITAL->ORBITAL;
+            case AURORA -> BUTTERFLY;
+            case SOLAR -> CRYSTAL;
+            case LUNAR -> ORBITAL;
+            case PETAL -> FEATHERED;
             case SWORDS->SWORDS;
         };
     }

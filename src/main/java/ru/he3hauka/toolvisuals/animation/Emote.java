@@ -26,7 +26,19 @@ public enum Emote {
     PROUD(49,"proud",96,MOOD), DISAPPOINTED(50,"disappointed",80,MOOD), BORED(51,"bored",120,MOOD),
     CARTWHEEL(52,"cartwheel",56,TRICKS), HANDSTAND(53,"handstand",100,TRICKS), SIDEFLIP(54,"sideflip",48,TRICKS),
     HEEL_CLICK(55,"heel_click",56,TRICKS), WINDMILL(56,"windmill",96,TRICKS), ROBOT(57,"robot",120,TRICKS),
-    LEAN(58,"lean",80,TRICKS), STAR_JUMP(59,"star_jump",56,TRICKS);
+    LEAN(58,"lean",80,TRICKS), STAR_JUMP(59,"star_jump",56,TRICKS),
+    CROSS_POP(60,"cross_pop",128,TRENDS),
+    HEEL_SWITCH(61,"heel_switch",144,TRENDS),
+    SNAP_STEP(62,"snap_step",160,TRENDS),
+    CAMERA_POSE(63,"camera_pose",144,TRENDS),
+    BASS_DROP(64,"bass_drop",128,TRENDS),
+    SKY_PUNCH(65,"sky_punch",144,TRENDS),
+    MIRROR_MOVE(66,"mirror_move",160,TRENDS),
+    SLIDE_BEAT(67,"slide_beat",144,TRENDS),
+    DRUM_ROLL(68,"drum_roll",128,TRENDS),
+    HEART_STEP(69,"heart_step",144,TRENDS),
+    ZIG_ZAG(70,"zig_zag",160,TRENDS),
+    FREEZE_STEP(71,"freeze_step",144,TRENDS);
 
     public static final int LEGACY_COUNT = 12;
     private static final Emote[] ALL = values();

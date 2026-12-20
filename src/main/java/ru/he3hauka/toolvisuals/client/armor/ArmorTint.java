@@ -37,6 +37,19 @@ public final class ArmorTint {
         if (index < 0) return 0;
         return Math.round(config.number(ARMOR_TINT_STRENGTH) * 255) << 24 | config.color(ArmorColors.COLORS[index]);
     }
+    public static int trimColor(Object state, ItemStack stack, int original) {
+        int base = baseColor(state, stack);
+        boolean friend = state instanceof FriendRenderState data && data.toolvisuals$friendTint() != 0;
+        if (base != 0 && !friend) original = tintTrim(original, base);
+        return hit(state) ? net.minecraft.util.ARGB.multiply(original, HitColors.modelTint(ToolVisualsClient.CONFIG)) : original;
+    }
+
+    static int tintTrim(int original, int tint) {
+        int overlay = ru.he3hauka.toolvisuals.client.gui.surface.UiPalette.mix(
+                0xffffffff, tint | 0xff000000, (tint >>> 24) / 255f);
+        return net.minecraft.util.ARGB.multiply(original, overlay);
+    }
+
     public static boolean filled(Object state) {
         return state instanceof FriendRenderState friend&&friend.toolvisuals$friendTint()!=0&&friend.toolvisuals$friendArmorFill()
                 &&(!(state instanceof Preview preview)||!preview.toolvisuals$armorPreview());

@@ -14,7 +14,9 @@
   "environment": "client",
   "entrypoints": {
     "client": [
-      "ru.he3hauka.toolvisuals.client.ToolVisualsClient"
+      "ru.he3hauka.toolvisuals.client.ToolVisualsClient",
+      "ru.he3hauka.toolvisuals.client.talisman.TalismanIndicator",
+      "ru.he3hauka.toolvisuals.client.graffiti.GraffitiClient"
     ],
     "voicechat": [
       "ru.he3hauka.toolvisuals.client.voice.SimpleVoicePlugin"

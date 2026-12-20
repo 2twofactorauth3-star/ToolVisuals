@@ -78,6 +78,7 @@ public final class ToolVisualsPlugin extends JavaPlugin implements Listener, Plu
                     configuration == null ? "Да" : configuration.reward.usingText,
                     configuration == null ? "Нет" : configuration.reward.notUsingText);
         }
+        new GraffitiRelay(this);
         running = true;
         var messenger = getServer().getMessenger();
         messenger.registerIncomingPluginChannel(this, REQUEST_CHANNEL, this);

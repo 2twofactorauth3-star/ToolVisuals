@@ -20,6 +20,10 @@ public final class WingModels {
             case DRAGONFLY -> split=OrganicWings.dragonfly(b,far);
             case MECHANICAL -> split=BackOrnaments.mechanical(b,far);
             case ORBITAL -> split=BackOrnaments.orbital(b,far);
+            case AURORA -> split = FestivalWings.aurora(b, far);
+            case SOLAR -> split = FestivalWings.solar(b, far);
+            case LUNAR -> split = FestivalWings.lunar(b, far);
+            case PETAL -> split = FestivalWings.petal(b, far);
             case SWORDS -> split=BackOrnaments.swords(b,far);
             default -> throw new IllegalArgumentException("Unknown wing model");
         }
