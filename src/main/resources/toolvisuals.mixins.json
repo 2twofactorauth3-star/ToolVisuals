@@ -51,6 +51,7 @@
     "player.ClientActionsMixin",
     "presents.PresentInteractionMixin",
     "pvp.CombatPacketMixin",
+    "network.LoginHelloMixin",
     "gui.ArtSettingsMixin",
     "talisman.TalismanModelMixin",
     "talisman.TalismanLayerMixin",
