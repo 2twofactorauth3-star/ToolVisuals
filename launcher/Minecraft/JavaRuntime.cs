@@ -51,12 +51,16 @@ public sealed class JavaRuntime(LauncherPaths paths, RemoteClient remote, Launch
         }
         finally { if (Directory.Exists(staging)) Directory.Delete(staging, true); }
     }
-    public async Task<string?> FindInstalledAsync(GameTarget target, LauncherSettings settings, CancellationToken token)
+    public Task<string?> FindInstalledAsync(GameTarget target, LauncherSettings settings, CancellationToken token)
+        => FindInstalledAsync(target, settings, token, MajorAsync);
+
+    internal async Task<string?> FindInstalledAsync(GameTarget target, LauncherSettings settings, CancellationToken token,
+        Func<string, CancellationToken, Task<int>> inspect)
     {
         string configured = settings.JavaPath(target.Java);
         if (configured.Length > 0)
         {
-            if (await MajorAsync(configured, token) < target.Java) throw new LauncherProblem("javaRequired", "Minecraft " + target.Minecraft + " requires Java " + target.Java + " or newer");
+            if (await inspect(configured, token) < target.Java) throw new LauncherProblem("javaRequired", "Minecraft " + target.Minecraft + " requires Java " + target.Java + " or newer");
             return Path.GetFullPath(configured);
         }
         string runtimes = Path.Combine(paths.Root, "runtimes", "java-" + target.Java);
@@ -70,7 +74,7 @@ public sealed class JavaRuntime(LauncherPaths paths, RemoteClient remote, Launch
         foreach (string candidate in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
         {
             if (!File.Exists(candidate)) continue;
-            try { if (await MajorAsync(candidate, token) == target.Java) return candidate; }
+            try { if (await inspect(candidate, token) == target.Java) return candidate; }
             catch (Exception error) when (error is IOException or InvalidDataException or Win32Exception or InvalidOperationException) { log.Error("Inspect Java installation: " + candidate, error); }
         }
         return null;
@@ -78,6 +82,11 @@ public sealed class JavaRuntime(LauncherPaths paths, RemoteClient remote, Launch
     public static async Task<int> MajorAsync(string executable, CancellationToken token)
     {
         var result = await JavaProcess.RunAsync(executable, ["-version"], token).ConfigureAwait(false);
+        return Major(result);
+    }
+
+    internal static int Major(JavaProcessResult result)
+    {
         var match = Regex.Match(result.Output, "(?:java|openjdk) version \\\"(?:1\\.)?(\\d+)", RegexOptions.IgnoreCase);
         return result.ExitCode == 0 && match.Success ? int.Parse(match.Groups[1].Value) : throw new InvalidDataException("Could not identify Java version");
     }

@@ -18,16 +18,10 @@ public partial class MainWindow
         {
             var runtime = new JavaRuntime(services.Paths, services.Remote, services.Log);
             var targets = selected == null ? GameTarget.All.DistinctBy(target => target.Java) : [selected];
-            var candidates = new List<(GameTarget Target, string Path, JavaSecurityInfo Information, string Identity)>();
-            foreach (var target in targets)
-            {
-                var settings = services.Settings.Current;
-                string? executable = await Task.Run(() => runtime.FindInstalledAsync(target, settings, token), token);
-                if (executable == null) continue;
-                var information = await Task.Run(() => JavaSecurityInfo.ReadAsync(executable, token), token);
-                string identity = executable + "\n" + information.Version + "\n" + new FileInfo(executable).LastWriteTimeUtc.Ticks;
-                if (!information.Patched && !acknowledgedJava.Contains(identity)) candidates.Add((target, executable, information, identity));
-            }
+            var inspection = new JavaInspection(runtime, services.Settings.Current, token);
+            var results = await Task.WhenAll(targets.Select(target => Task.Run(() => inspection.InspectAsync(target), token)));
+            var candidates = results.OfType<JavaInspection.Installation>()
+                .Where(item => !item.Information.Patched && !acknowledgedJava.Contains(item.Identity)).ToList();
             if (candidates.Count == 0) return;
             token.ThrowIfCancellationRequested();
             string description = string.Join("\n\n", candidates.Select(candidate => "Java " + candidate.Target.Java + " · " + candidate.Information.Version + "\n" + candidate.Path));

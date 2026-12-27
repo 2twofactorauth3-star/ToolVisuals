@@ -38,6 +38,10 @@ public record CompanionScene(Vec3 center, double time, int pet, Vec3 offset, flo
             return null;
         }
         Vec3 center = player.getPosition(partial);
+        if (ru.he3hauka.toolvisuals.client.optimization.frame.FramePolicy.idle()) {
+            clear();
+            return null;
+        }
         double time = tick / 20;
         double yaw = Math.toRadians(player.getYRot());
         double pace = Math.min(1, player.getDeltaMovement().horizontalDistance() * 5);
@@ -58,6 +62,8 @@ public record CompanionScene(Vec3 center, double time, int pet, Vec3 offset, flo
         double facing = Math.atan2(-offset.x, -offset.z);
         double turn = facing + Math.atan2(Math.sin(-yaw - facing), Math.cos(-yaw - facing)) * pace;
         int count = (int)config.value(AURA_DENSITY);
+        if (ru.he3hauka.toolvisuals.client.optimization.frame.FramePolicy.enabled(OPT_SMART_COSMETICS)
+                && client.level.players().size() > 12) count = Math.max(1, count / 2);
         return new CompanionScene(center, time, pet, offset, (float)size, turn, pace, config.color(PET_COLOR),
                 aura, config.value(AURA_RADIUS), config.value(AURA_SPEED), MassPvp.active() ? Math.min(16, count) : count,
                 config.color(AURA_COLOR));

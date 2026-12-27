@@ -14,6 +14,7 @@ ARTIFACTS = {
     'client': re.compile(r'ToolVisuals-' + VERSION + r'\+fabric-(\d+(?:\.\d+)+)\.jar', re.IGNORECASE),
     'plugin': re.compile(r'ToolVisualsPlugin-' + VERSION + r'\.jar', re.IGNORECASE),
     'launcher': re.compile(r'ToolLauncher-' + VERSION + r'-win-x64\.exe', re.IGNORECASE),
+    'linux': re.compile(r'ToolLauncher-' + VERSION + r'-linux\.jar', re.IGNORECASE),
 }
 
 
@@ -110,6 +111,9 @@ def main():
     if args.current:
         launcher_version = ET.parse(ROOT / 'launcher/ToolLauncher.csproj').findtext('./PropertyGroup/Version')
         built = [*CLIENTS.values(), SERVER, LIBRARIES / f'ToolLauncher-{launcher_version}-win-x64.exe']
+        linux = LIBRARIES / f'ToolLauncher-{launcher_version}-linux.jar'
+        if linux.is_file():
+            built.append(linux)
     else:
         built = [Path(os.path.abspath(path)) for path in args.built]
     succeeded = clean_after_build(*built, preview=args.preview)

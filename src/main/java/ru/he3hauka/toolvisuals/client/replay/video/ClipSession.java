@@ -2,7 +2,6 @@ package ru.he3hauka.toolvisuals.client.replay.video;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
@@ -21,6 +20,17 @@ final class ClipSession {
     private volatile long end = -1;
     private volatile Throwable failure;
     private long scheduled = -1;
+    private volatile long dropped;
+    private final boolean optimize = ru.he3hauka.toolvisuals.client.optimization.Optimizations.enabled(
+            ru.he3hauka.toolvisuals.client.module.VisualSetting.OPT_RECORDING);
+
+    boolean optimized() {
+        return optimize;
+    }
+
+    long dropped() {
+        return dropped;
+    }
 
     ClipSession(ClipFormat format, Path directory, BiConsumer<Path, Throwable> finished) {
         this.format = format;
@@ -77,12 +87,16 @@ final class ClipSession {
         private long index;
         private int width;
         private int height;
-        private int[] rgba;
+        private ByteBuffer rgba;
+
+        boolean pool() {
+            return optimize && !stopping();
+        }
 
         void submit(ByteBuffer pixels) {
-            int size = width * height;
-            if (rgba == null || rgba.length != size) rgba = new int[size];
-            pixels.duplicate().order(ByteOrder.LITTLE_ENDIAN).asIntBuffer().get(rgba);
+            int size = width * height * 4;
+            if (rgba == null || rgba.capacity() < size) rgba = ByteBuffer.allocateDirect(size);
+            rgba.clear().put(pixels.slice(pixels.position(), size)).flip();
             ready.add(this);
         }
 
@@ -118,7 +132,6 @@ final class ClipSession {
     }
 
     private void encode(VideoEncoder encoder) throws IOException, InterruptedException {
-        var converter = new ClipPixels(format);
         start = System.nanoTime();
         Frame current = null;
         while (true) {
@@ -135,17 +148,18 @@ final class ClipSession {
                     free.add(next);
                     continue;
                 }
-                write(encoder, converter, current, next.index);
+                write(encoder, current, next.index);
                 free.add(current);
             } else next.index = 0;
             current = next;
         }
         if (current == null) throw new IOException("No video frames received");
-        write(encoder, converter, current, end);
+        write(encoder, current, end);
     }
 
-    private void write(VideoEncoder encoder, ClipPixels converter, Frame frame, long until) throws IOException {
-        int[] pixels = converter.convert(frame.rgba, frame.width, frame.height);
-        encoder.write(pixels, frame.index, Math.max(1, until - frame.index));
+    private void write(VideoEncoder encoder, Frame frame, long until) throws IOException {
+        long span = Math.max(1, until - frame.index);
+        dropped += span - 1;
+        encoder.write(frame.rgba, frame.width, frame.height, frame.index, span);
     }
 }

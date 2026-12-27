@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
+import ru.he3hauka.toolvisuals.client.optimization.diagnostics.PerformanceAnalyzer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.Connection;
@@ -35,6 +36,7 @@ public final class ClipRecorder implements ClientModInitializer {
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
             var current = session;
             if (current != null) current.shutdown();
+            GpuCapture.release();
         });
     }
 
@@ -49,6 +51,11 @@ public final class ClipRecorder implements ClientModInitializer {
                 || !ToolVisualsClient.CONFIG.available(VisualModule.REPLAY)) return null;
         var connection = listener.getConnection();
         return HolyWorldClient.captureAllowed(client, connection) ? connection : null;
+    }
+
+    public static boolean recording() {
+        var current = session;
+        return current != null && !current.stopping();
     }
 
     private static void tick(Minecraft client) {
@@ -79,6 +86,7 @@ public final class ClipRecorder implements ClientModInitializer {
                 (int) config.value(VisualSetting.CLIP_FPS));
         displayed = -1;
         session = new ClipSession(format, directory(client), (path, error) -> client.execute(() -> {
+            GpuCapture.release();
             session = null;
             owner = null;
             if (error != null) {
@@ -97,11 +105,14 @@ public final class ClipRecorder implements ClientModInitializer {
             current.stop();
             return;
         }
+        long started = PerformanceAnalyzer.start();
         try {
             var frame = current.request(target.width, target.height);
             if (frame != null) GpuCapture.copy(target, frame);
         } catch (RuntimeException | LinkageError error) {
             current.fail(error);
+        } finally {
+            PerformanceAnalyzer.end(PerformanceAnalyzer.Part.Recording, started);
         }
     }
 
@@ -114,10 +125,15 @@ public final class ClipRecorder implements ClientModInitializer {
             displayed = elapsed == 0 ? -1 : seconds;
             label = elapsed == 0 ? "REC …" : "REC  " + seconds / 60 + (seconds % 60 < 10 ? ":0" : ":") + seconds % 60;
         }
-        float width = UiPaint.textWidth(graphics, label, .85f) + 22;
+        String caption = label;
+        if (current.optimized() && current.dropped() > 0) {
+            caption += "   " + ru.he3hauka.toolvisuals.client.localization.UiI18n.tr("toolvisuals.tune.dropped")
+                    .getString() + " " + current.dropped();
+        }
+        float width = UiPaint.textWidth(graphics, caption, .85f) + 22;
         float x = (graphics.guiWidth() - width) / 2;
         UiPaint.rounded(graphics, x, 5, width, 16, 7, 0xD017111A);
         UiPaint.rounded(graphics, x + 6, 10, 6, 6, 3, 0xFFFF445D);
-        UiPaint.baseline(graphics, label, x + 16, UiPaint.textBaseline(graphics, 5, 16, .85f), .85f, 0xFFFFF1F4, 1);
+        UiPaint.baseline(graphics, caption, x + 16, UiPaint.textBaseline(graphics, 5, 16, .85f), .85f, 0xFFFFF1F4, 1);
     }
 }

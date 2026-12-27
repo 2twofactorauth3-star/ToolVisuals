@@ -11,5 +11,14 @@ import ru.he3hauka.toolvisuals.client.cape.CapeClient;
 @Mixin(AvatarRenderer.class)
 public abstract class CapeRendererMixin {
     @Inject(method="extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V",at=@At("TAIL"))
-    private void toolvisuals$cape(Avatar player,AvatarRenderState state,float partial,CallbackInfo ci){CapeClient.apply(player.getUUID(),state);}
+    private void toolvisuals$cape(Avatar player,AvatarRenderState state,float partial,CallbackInfo ci){
+        if (ru.he3hauka.toolvisuals.client.optimization.DetailLevel.trim(player)) {
+            state.showJacket = false;
+            state.showLeftPants = state.showRightPants = false;
+            state.showLeftSleeve = state.showRightSleeve = false;
+            state.showCape = false;
+            return;
+        }
+        CapeClient.apply(player.getUUID(),state);
+    }
 }

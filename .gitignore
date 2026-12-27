@@ -100,6 +100,13 @@
 !/components/viafabricplus/src/main/
 !/components/viafabricplus/src/targets/
 !/components/viafabricplus/src/shared/
+!/linux-launcher/
+/linux-launcher/*
+!/linux-launcher/README.md
+!/linux-launcher/build.py
+!/linux-launcher/src/
+/linux-launcher/src/*
+!/linux-launcher/src/*.java
 !/launcher/
 /launcher/**
 !/launcher/**/
@@ -116,6 +123,8 @@
 !/launcher/README.md
 !/launcher/licenses/*.txt
 !/launcher/licenses/*.TXT
+!/launcher/Assets/Startup/*.br
+!/launcher/Tools/Splash/*.in
 !/launcher/Assets/ToolVisuals.jpg
 !/launcher/Assets/ToolVisuals.ico
 !/launcher/Assets/ToolVisuals.Executable.ico
@@ -190,6 +199,10 @@ Thumbs.db
 **/bin/
 **/obj/
 
+!/native/frame-core/
+/native/frame-core/*
+!/native/frame-core/*.rs
+!/native/frame-core/build.py
 !/native/launcher-core/
 /native/launcher-core/*
 !/native/launcher-core/Cargo.toml

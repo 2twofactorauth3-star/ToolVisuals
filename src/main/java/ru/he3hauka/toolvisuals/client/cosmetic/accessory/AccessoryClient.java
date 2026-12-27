@@ -91,6 +91,7 @@ public final class AccessoryClient {
         if(!config.flag(own?COSMETIC_SELF:COSMETIC_OTHERS))return null;
         double distance=actor.distanceToSqr(client.player),range=config.value(COSMETIC_DISTANCE);
         if(!own&&distance>range*range)return null;
+        if (!own && ru.he3hauka.toolvisuals.client.optimization.DetailLevel.omitAccessories(actor, distance)) return null;
         var look=look(actor.getUUID());
         if(look==null||look.empty())return null;
         boolean backVisible=!(config.flag(COSMETIC_HIDE_ELYTRA)&&state.chestEquipment.is(Items.ELYTRA));

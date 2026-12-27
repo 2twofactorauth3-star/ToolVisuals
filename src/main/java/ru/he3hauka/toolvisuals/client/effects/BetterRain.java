@@ -45,6 +45,7 @@ public final class BetterRain {
         DROPS.removeIf(drop -> tick - drop.tick >= 13 || tick < drop.tick);
         boolean splash = config.flag(RAIN_SPLASH) && !NoRender.hides(RenderOption.ALL_PARTICLES);
         int density = (int)Math.ceil(level.getRainLevel(1) * config.number(RAIN_DENSITY));
+        density = ru.he3hauka.toolvisuals.client.optimization.frame.FramePolicy.weather(density);
         for (int i = 0; i < density && DROPS.size() < 128; i++) {
             double x = client.player.getX() + (RANDOM.nextDouble() - .5) * 18;
             double z = client.player.getZ() + (RANDOM.nextDouble() - .5) * 18;

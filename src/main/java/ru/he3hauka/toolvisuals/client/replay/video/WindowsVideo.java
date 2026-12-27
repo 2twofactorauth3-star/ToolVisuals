@@ -27,6 +27,7 @@ final class WindowsVideo implements VideoEncoder {
     }
 
     private final ClipFormat format;
+    private final ClipPixels converter;
     private final Platform mf = Native.load("mfplat", Platform.class);
     private final Writer factory = Native.load("mfreadwrite", Writer.class);
     private MediaObject writer;
@@ -35,6 +36,7 @@ final class WindowsVideo implements VideoEncoder {
 
     WindowsVideo(Path path, ClipFormat format) throws IOException {
         this.format = format;
+        converter = new ClipPixels(format);
         check(Ole32.INSTANCE.CoInitializeEx(null, 0).intValue());
         boolean ready = false;
         try {
@@ -87,15 +89,14 @@ final class WindowsVideo implements VideoEncoder {
         }
     }
 
-    @Override public void write(int[] pixels, long index, long frames) throws IOException {
-        if (pixels.length != format.width() * format.height()) throw new IOException("Incorrect capture size");
+    @Override public void write(java.nio.ByteBuffer pixels, int width, int height, long index, long frames) throws IOException {
         var pointer = new PointerByReference();
-        int length = pixels.length * 4;
+        int length = format.width() * format.height() * 4;
         try (var buffer = new MediaObject(mf.MFCreateMemoryBuffer(length, pointer), pointer);
              var sample = new MediaObject(mf.MFCreateSample(pointer), pointer)) {
             buffer.call(3, pointer, null, null);
             try {
-                pointer.getValue().write(0, pixels, 0, pixels.length);
+                converter.convert(pixels, width, height, pointer.getValue(), length);
             } finally {
                 buffer.call(4);
             }

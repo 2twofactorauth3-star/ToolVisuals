@@ -1,6 +1,7 @@
 package ru.he3hauka.toolvisuals.client.optimization.frame;
 
 import net.minecraft.client.Minecraft;
+import ru.he3hauka.toolvisuals.client.optimization.benchmark.Benchmark;
 import ru.he3hauka.toolvisuals.client.hud.near.SmartRadar;
 import ru.he3hauka.toolvisuals.client.optimization.MassPvp;
 import ru.he3hauka.toolvisuals.client.optimization.AnimationPreload;
@@ -20,11 +21,18 @@ public final class FrameMonitor {
     private static final AdaptiveQuality QUALITY=new AdaptiveQuality();
     private static long previous,renderStarted,tickStarted,nextTargetRefresh;
     private static int target;
-    private static volatile int detail;
+    public static int target() {
+        return target > 0 ? target : (int)ToolVisualsClient.CONFIG.value(OPT_ADAPTIVE_TARGET);
+    }
+
+    public static void resetSample() {
+        QUALITY.reset();
+        nextTargetRefresh = 0;
+    }
     private static Object world;
 
 
-    public static int detail(){return detail;}
+    public static int detail() { return FramePolicy.detail(); }
 
     public static void begin(){
         long now=System.nanoTime();
@@ -39,16 +47,20 @@ public final class FrameMonitor {
     private static void updateQuality(Minecraft client,long now,long interval){
         var config=ToolVisualsClient.CONFIG;
         if(world!=client.level){
+            FramePolicy.activity();
             world=client.level;
             PreparedEquipment.clear();
             QUALITY.reset();
             nextTargetRefresh=0;
         }
+        Benchmark.frame(client, now, interval);
         boolean playing=client.player!=null&&client.level!=null&&client.isWindowActive()
-                &&!client.isPaused()&&client.gui.screen()==null&&client.gui.overlay()==null;
-        if(!playing||!config.active(OPTIMIZATION)||!config.flag(OPT_ADAPTIVE_QUALITY)){
+                &&!client.isPaused()&&(client.gui.screen()==null || Benchmark.running())&&client.gui.overlay()==null;
+        if(!playing || !config.active(OPTIMIZATION) || !(Benchmark.running() || config.flag(OPT_ADAPTIVE_QUALITY)
+                || Benchmark.trial(OPT_ADAPTIVE_QUALITY) || FramePolicy.enabled(OPT_DYNAMIC_RESOLUTION)
+                || FramePolicy.enabled(OPT_SMART_WEATHER))){
             QUALITY.reset();
-            detail=0;
+            FramePolicy.update(client, now, false, 0);
             return;
         }
         if(now>=nextTargetRefresh){
@@ -61,14 +73,20 @@ public final class FrameMonitor {
             }
             nextTargetRefresh=now+1_000_000_000L;
         }
+        if (!config.flag(OPT_ADAPTIVE_QUALITY) && !Benchmark.trial(OPT_ADAPTIVE_QUALITY)
+                && !FramePolicy.enabled(OPT_DYNAMIC_RESOLUTION) && !FramePolicy.enabled(OPT_SMART_WEATHER)) {
+            FramePolicy.update(client, now, false, 0);
+            return;
+        }
         QUALITY.sample(now,interval,target);
-        detail=QUALITY.level();
+        FramePolicy.update(client, now, true, QUALITY.level());
     }
 
     public static void end(){Diagnostics.end(Diagnostics.Section.RENDER,renderStarted);}
 
     public static void beginTick(Minecraft client){
         tickStarted=Diagnostics.start(Diagnostics.Section.CLIENT_TICK);
+        FluidActivity.tick(client);
         SmartRadar.beginTick();
         NearbyEntities.beginTick(client);
     }

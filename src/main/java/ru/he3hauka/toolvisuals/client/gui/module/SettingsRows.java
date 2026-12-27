@@ -75,6 +75,11 @@ final class SettingsRows {
             if(ui.selectedModule==VisualModule.SESSION_STATS)ui.rows.add(ui.register(new VisualsButton(0,0,ui.paneWidth-8,44,UiI18n.tr("toolvisuals.session.reset"),GHOST,UiPaint.Icon.RESET,Component.empty(),SessionStats::reset,null)));
             if(ui.selectedModule==VisualModule.MUSIC_HUD)ui.rows.add(ui.register(new VisualsButton(0,0,ui.paneWidth-8,44,UiI18n.tr("toolvisuals.music.open"),CHIP,UiPaint.Icon.MUSIC,Component.empty(),()->MusicClient.open(ui),null)));
             if(ui.selectedModule==VisualModule.KEYBINDS)ui.rows.add(ui.register(new VisualsButton(0,0,ui.paneWidth-8,44,UiI18n.tr("toolvisuals.keybinds.open"),CHIP,UiPaint.Icon.KEYBOARD,Component.empty(),()->ui.client().gui.setScreen(new KeybindsScreen(ui)),null)));
+            if (ui.selectedModule == VisualModule.OPTIMIZATION) {
+                ui.rows.add(ui.register(new VisualsButton(0, 0, ui.paneWidth - 8, 44,
+                        UiI18n.tr("toolvisuals.tune.open"), CHIP, UiPaint.Icon.SETTINGS, Component.empty(),
+                        () -> ui.client().gui.setScreen(new ru.he3hauka.toolvisuals.client.optimization.benchmark.BenchmarkScreen(ui)), null)));
+            }
             if(ui.selectedModule==VisualModule.REPLAY)ui.rows.add(ui.register(new VisualsButton(0,0,ui.paneWidth-8,44,UiI18n.tr("toolvisuals.replay.open"),CHIP,UiPaint.Icon.CAMERA,Component.empty(),()->ui.client().gui.setScreen(new ReplayLibraryScreen(ui)),null)));
             if(ui.selectedModule==VisualModule.VOICE_CHAT)ui.rows.add(ui.register(new VisualsButton(0,0,ui.paneWidth-8,44,UiI18n.tr("toolvisuals.voice.open"),CHIP,UiPaint.Icon.SETTINGS,Component.empty(),()->ui.client().gui.setScreen(new VoiceChatScreen(ui)),null)));
             if(ui.selectedModule==VisualModule.COSMETICS)ui.rows.add(ui.register(new VisualsButton(0,0,ui.paneWidth-8,44,UiI18n.tr("toolvisuals.cosmetics.open"),CHIP,UiPaint.Icon.PLAYER,Component.empty(),()->ui.client().gui.setScreen(new CosmeticsScreen(ui)),null)));

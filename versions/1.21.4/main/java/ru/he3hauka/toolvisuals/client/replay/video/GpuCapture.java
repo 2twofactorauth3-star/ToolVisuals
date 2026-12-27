@@ -13,6 +13,19 @@ public final class GpuCapture {
     private record Pending(long fence, int id, long capacity, ClipSession.Frame frame) {}
     private static final ArrayDeque<Pending> QUEUE = new ArrayDeque<>();
 
+    private static final ReadbackPool<Integer> BUFFERS = new ReadbackPool<>(GL15::glDeleteBuffers);
+
+    static void release() {
+        BUFFERS.release();
+    }
+
+    private static int allocate(long size) {
+        int id = GL15.glGenBuffers();
+        GL15.glBindBuffer(PACK, id);
+        GL15.glBufferData(PACK, size, GL15.GL_STREAM_READ);
+        return id;
+    }
+
     public static void poll() {
         while (!QUEUE.isEmpty()) {
             var next = QUEUE.getFirst();
@@ -32,12 +45,12 @@ public final class GpuCapture {
     static void copy(RenderTarget target, ClipSession.Frame frame) {
         int previous = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
         int pack = GL11.glGetInteger(GL21.GL_PIXEL_PACK_BUFFER_BINDING);
-        int id = GL15.glGenBuffers();
+        long capacity = 4L * target.width * target.height;
+        int id = 0;
         try {
+            id = BUFFERS.acquire(capacity, () -> allocate(capacity));
             GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, target.frameBufferId);
             GL15.glBindBuffer(PACK, id);
-            long capacity = 4L * target.width * target.height;
-            GL15.glBufferData(PACK, capacity, GL15.GL_STREAM_READ);
             GL11.glReadPixels(0, 0, target.width, target.height, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, 0L);
             long fence = GL32.glFenceSync(GL32.GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
             if (fence == 0) throw new IllegalStateException("Missing framebuffer fence");
@@ -69,7 +82,7 @@ public final class GpuCapture {
             frame.reject(error);
         } finally {
             GL15.glBindBuffer(PACK, previous);
-            GL15.glDeleteBuffers(id);
+            BUFFERS.recycle(id, capacity, frame.pool());
         }
     }
 }

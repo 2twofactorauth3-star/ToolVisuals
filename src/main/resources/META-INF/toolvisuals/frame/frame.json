@@ -1,0 +1,12 @@
+{
+  "abi": 1,
+  "target": "x86_64-pc-windows-gnu",
+  "sha256": "d3d179a54056de969efd773dd6564e1314356d6fa7a11458a4420d0540f17aee",
+  "rustc": "rustc 1.90.0 (1159e78c4 2025-09-14)",
+  "sources": {
+    "avx2.rs": "bca89915391ff2b3ffdb1e5cc6246206b1138a28211e5ce2b481ba2f395b9140",
+    "lib.rs": "9e6e825a8dc4510670d9367b174e14b93b4215840831658d3267772e4efcb5da",
+    "pixels.rs": "cca3fe774f3f82c52ae55f660849961093d893417b85b60fdc0852cd7d0926f8",
+    "stats.rs": "a188b0b073cad086b05f0abecc7b06af49aa3347e1c4c1bbdf1c1664e7a94bf1"
+  }
+}

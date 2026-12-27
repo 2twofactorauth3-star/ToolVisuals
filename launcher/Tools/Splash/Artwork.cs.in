@@ -1,0 +1,120 @@
+using System.Globalization;
+using System.IO;
+using System.IO.Compression;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+
+internal static class Artwork
+{
+    const int Width = 504, Height = 256;
+    static readonly Uri Fonts = new(Path.GetFullPath("launcher/Assets/Fonts/"));
+    static readonly string[] Captions = ["", "Loading profiles", "Opening the launcher", "Загружаем профили", "Открываем лаунчер"];
+    static Color ColorOf(string hex) => (Color)ColorConverter.ConvertFromString("#" + hex);
+    static SolidColorBrush Ink(string hex) => new(ColorOf(hex));
+
+    [STAThread]
+    static void Main(string[] args)
+    {
+        var destination = Path.GetFullPath("launcher/Assets/Startup");
+        Directory.CreateDirectory(destination);
+        foreach (var size in new[] { 100, 125, 150, 175, 200, 250, 300 })
+        {
+            double scale = size / 100d;
+            using var file = File.Create(Path.Combine(destination, $"{size}.br"));
+            using var writer = new BrotliStream(file, CompressionLevel.Optimal);
+            for (int i = 0; i < Captions.Length; i++)
+            {
+                var art = new DrawingVisual();
+                TextOptions.SetTextFormattingMode(art, TextFormattingMode.Ideal);
+                TextOptions.SetTextRenderingMode(art, TextRenderingMode.Grayscale);
+                using (var context = art.RenderOpen()) Draw(context, scale, i);
+                var bmp = new RenderTargetBitmap((int)(scale * Width), (int)(scale * Height),
+                    scale * 96, scale * 96, PixelFormats.Pbgra32);
+                bmp.Render(art);
+                int stride = bmp.PixelWidth * 4;
+                var pixels = new byte[stride * bmp.PixelHeight];
+                bmp.CopyPixels(pixels, stride, 0);
+                if (i == 0) writer.Write(pixels);
+                else writer.Write(pixels, (int)(scale * 168) * stride, (int)(scale * 32) * stride);
+                if (i == 3 || i == 2)
+                {
+                    var png = new PngBitmapEncoder();
+                    png.Frames.Add(BitmapFrame.Create(bmp));
+                    using var preview = File.Create(Path.Combine(args[0], $"splash-{i}-{size}.png"));
+                    png.Save(preview);
+                }
+            }
+        }
+    }
+
+    static void Draw(DrawingContext g, double scale, int stage)
+    {
+        for (int i = 10; i >= 1; i--)
+            g.DrawRoundedRectangle(Ink("06271558"), null, new Rect(12 - i, 14 - i, 480 + i * 2, 232 + i * 2), 20 + i, 20 + i);
+        var surface = new LinearGradientBrush(ColorOf("FDFBFF"), ColorOf("F1EBFF"), 8);
+        g.DrawRoundedRectangle(surface, new Pen(Ink("DBD2EF"), 1), new Rect(12, 12, 480, 232), 20, 20);
+        g.PushClip(new RectangleGeometry(new Rect(13, 13, 478, 230), 19, 19));
+        g.DrawEllipse(new RadialGradientBrush(ColorOf("80CAB1FF"), ColorOf("00C0A2FF")), null,
+            new Point(396, 92), 175, 159);
+        var fade = new LinearGradientBrush(ColorOf("00FFFFFF"), ColorOf("FFFFFFFF"), 0) { StartPoint = new Point(.07, 0), EndPoint = new Point(.5, 0) };
+        g.PushOpacityMask(fade);
+        g.PushOpacityMask(new LinearGradientBrush(ColorOf("FFFFFFFF"), ColorOf("00FFFFFF"), 90) { StartPoint = new Point(0,.39), EndPoint = new Point(0,.68) });
+        for (int n = -7; n <= 7; n++)
+        {
+            var pen = new Pen(Ink("1B9169CF"), .8);
+            g.DrawLine(pen, new Point(255, 40 + n * 24), new Point(520, 172.5 + n * 24));
+            g.DrawLine(pen, new Point(255, 180 + n * 24), new Point(520, 47.5 + n * 24));
+        }
+        g.Pop();
+        g.Pop();
+        Cube(g, 396, 113, 30, "AD8EFC", "8653DE", "5427AA");
+        Cube(g, 364, 94, 30, "DFC8FF", "B093F8", "8851E0");
+        Cube(g, 428, 94, 30, "C8ADFF", "8963ED", "6032C5");
+        Cube(g, 396, 74, 30, "FCF8FF", "DAC5FF", "A982FD");
+        Cube(g, 448, 54, 9, "FFFFFF", "CCAEFA", "AC81ED");
+        Cube(g, 329, 125, 9, "FFFFFF", "D6BCFF", "9764EE");
+        Cube(g, 351, 53, 6, "D4FAF5", "85E3DD", "4DBCAE");
+        Cube(g, 450, 139, 6, "D4FAF5", "85E3DD", "4DBCAE");
+        g.Pop();
+        g.PushClip(new RectangleGeometry(new Rect(44, 54, 52, 52), 15, 15));
+        var logo = new BitmapImage(new Uri(Path.GetFullPath("launcher/Assets/ToolVisuals.jpg")));
+        g.DrawImage(logo, new Rect(44, 54, 52, 52));
+        g.Pop();
+        Text(g, scale, "ToolLauncher", 110, 54, 23, "251A39", FontWeights.SemiBold);
+        Text(g, scale, "ToolVisuals", 111, 85, 13, "79688E", FontWeights.Medium);
+        if (stage == 0)
+            for (int i = 0; i < 3; i++)
+                g.DrawEllipse(Ink("8554DD"), null, new Point(48 + 11 * i, 184), 3, 3);
+        else Text(g, scale, Captions[stage], 44, 174, 13, "5C4C73", FontWeights.Medium);
+        g.DrawRoundedRectangle(Ink("E5DCF5"), null, new Rect(44, 208, 416, 4), 2, 2);
+    }
+
+    static void Text(DrawingContext g, double scale, string label, int x, int y, int size, string color, FontWeight weight)
+    {
+        var face = new Typeface(new FontFamily(Fonts, weight == FontWeights.Medium ? "./unbounded-medium.ttf#Unbounded" : "./unbounded-semibold.ttf#Unbounded"), FontStyles.Normal, weight, FontStretches.Normal);
+        if (!face.TryGetGlyphTypeface(out var font) || !font.FontUri.LocalPath.Contains("unbounded", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("Unbounded missing " + font?.FontUri);
+        var text = new FormattedText(label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+            face, size, Ink(color), scale);
+        g.DrawText(text, new Point(x, y));
+    }
+
+    static void Cube(DrawingContext g, double x, double y, double r, string top, string left, string right)
+    {
+        void Face(string tone, params Point[] points)
+        {
+            var shape = new StreamGeometry();
+            using (var plot = shape.Open())
+            {
+                plot.BeginFigure(points[0], true, true);
+                plot.PolyLineTo(points[1..], true, false);
+            }
+            g.DrawGeometry(Ink(tone), new Pen(Ink(tone), .7) { LineJoin = PenLineJoin.Round }, shape);
+        }
+        Point p = new(x, y), a = new(x - r, y - r / 2), b = new(x + r, y - r / 2);
+        Face(left, a, p, new Point(x, y + r), new Point(x - r, y + r / 2));
+        Face(right, p, b, new Point(x + r, y + r / 2), new Point(x, y + r));
+        Face(top, a, new Point(x, y - r), b, p);
+    }
+}

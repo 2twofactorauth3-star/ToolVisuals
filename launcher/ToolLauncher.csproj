@@ -2,12 +2,13 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
+    <StartupObject>ToolLauncher.LauncherEntry</StartupObject>
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>ToolLauncher</AssemblyName>
     <RootNamespace>ToolLauncher</RootNamespace>
-    <Version>1.3.46</Version>
+    <Version>1.3.47</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\ToolVisuals.Executable.ico</ApplicationIcon>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
@@ -23,6 +24,7 @@
     <Resource Include="Assets\Fonts\*.ttf" />
     <Resource Include="Assets\Fonts\unbounded-ofl.txt" />
     <Resource Include="Assets\Minecraft-frozen-ocean.jpg" />
+    <EmbeddedResource Include="Assets\Startup\*.br" LogicalName="ToolLauncher.Startup.%(Filename)%(Extension)" />
     <EmbeddedResource Include="bundle\*.jar" LogicalName="ToolLauncher.Clients.%(Filename)%(Extension)" />
     <EmbeddedResource Include="bundle\clients.json" LogicalName="ToolLauncher.Clients.clients.json" Condition="Exists('bundle\clients.json')" />
     <EmbeddedResource Include="..\LICENSE" LogicalName="ToolLauncher.Licenses.LICENSE" />
