@@ -34,7 +34,6 @@ public final class AccessoryClient {
     private static Publication publication;
     private static AccessoryWire.Request pending;
     private static boolean confirmed;
-    private AccessoryClient(){}
     public static void initialize(){
         PayloadTypeRegistry.serverboundPlay().register(AccessoryPayload.Request.TYPE,AccessoryPayload.Request.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(AccessoryPayload.State.TYPE,AccessoryPayload.State.CODEC);
@@ -98,7 +97,8 @@ public final class AccessoryClient {
         double time=EffectTime.at(client.level.getGameTime(),partial)/20;
         double seed=(actor.getUUID().getLeastSignificantBits()&1023)/1024d;
         double strength=config.flag(COSMETIC_MOTION)?config.value(COSMETIC_MOTION_STRENGTH):0;
-        var motion=MOTION.sample(actor.getUUID(),client.player.getUUID(),client.level.getGameTime(),partial,look,CosmeticMovement.read(actor),strength,config.flag(COSMETIC_HEAD_SWAY));
-        return new AccessoryFrame(look,time,seed,distance>24*24,backVisible,config.flag(COSMETIC_HIDE_CAPE),motion);
+        boolean lod = !own && ru.he3hauka.toolvisuals.client.optimization.DetailLevel.simplified(actor, distance);
+        var motion = lod ? ru.he3hauka.toolvisuals.client.cosmetic.accessory.animation.MotionSample.IDLE : MOTION.sample(actor.getUUID(),client.player.getUUID(),client.level.getGameTime(),partial,look,CosmeticMovement.read(actor),strength,config.flag(COSMETIC_HEAD_SWAY));
+        return new AccessoryFrame(look,lod ? 0 : time,seed,lod || distance>24*24,backVisible,config.flag(COSMETIC_HIDE_CAPE),motion);
     }
 }

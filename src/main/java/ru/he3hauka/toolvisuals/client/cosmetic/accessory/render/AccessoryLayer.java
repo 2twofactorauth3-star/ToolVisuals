@@ -1,6 +1,7 @@
 package ru.he3hauka.toolvisuals.client.cosmetic.accessory.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import ru.he3hauka.toolvisuals.client.optimization.diagnostics.PerformanceAnalyzer;
 import com.mojang.math.Axis;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -14,6 +15,7 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState,PlayerMo
     @Override public void submit(PoseStack pose,SubmitNodeCollector collector,int light,AvatarRenderState state,float yaw,float pitch){
         var frame=((AccessoryVisualState)state).toolvisuals$accessories();
         if(frame==null||state.isInvisible||state.isSpectator)return;
+        long start = PerformanceAnalyzer.start();
         if(frame.backVisible&&frame.look.back()!=AccessoryLook.Back.NONE){
             var model=AccessoryModels.wing(frame.look.back(),frame.far);
             for(int side=-1;side<=1;side+=2){
@@ -43,6 +45,7 @@ public final class AccessoryLayer extends RenderLayer<AvatarRenderState,PlayerMo
                 submit(pose,collector,model.detail,frame,true);
             }finally{pose.popPose();}
         }
+        PerformanceAnalyzer.end(PerformanceAnalyzer.Part.Cosmetics, start);
     }
     private static void submit(PoseStack pose,SubmitNodeCollector collector,AccessoryMesh mesh,AccessoryFrame frame,boolean head){
         if(mesh.size==0)return;

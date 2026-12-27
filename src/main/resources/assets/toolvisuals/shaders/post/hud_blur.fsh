@@ -17,12 +17,23 @@ float coverage(vec2 point, vec2 size, vec4 rect, vec4 style) {
     return style.y * smoothstep(0.0, 1.0, inside);
 }
 
+bool touchesTile(vec2 masks, int tile) {
+    int bits = int(tile < 16 ? masks.x : masks.y);
+    return (bits & (1 << (tile & 15))) != 0;
+}
+
 void main() {
     vec2 size = vec2(textureSize(CurrentSampler, 0));
     vec2 point = vec2(texCoord.x, 1.0 - texCoord.y) * size;
     float amount = 0.0;
-    for (int i = 0; i < min(64, int(Mask[0].x)); ++i)
-        amount = max(amount, coverage(point, size, Mask[1 + i * 2], Mask[2 + i * 2]));
+    ivec2 cell = clamp(ivec2(vec2(texCoord.x, 1.0 - texCoord.y) * vec2(8, 4)), ivec2(0), ivec2(7, 3));
+    int tile = cell.y * 8 + cell.x;
+    int count = min(64, int(Mask[0].x));
+    for (int first = 0; first < count; first += 4) {
+        if (Mask[0].y != 0.0 && !touchesTile(Mask[2 + first * 2].zw, tile)) continue;
+        for (int i = first; i < min(first + 4, count); i++)
+            amount = max(amount, coverage(point, size, Mask[1 + i * 2], Mask[2 + i * 2]));
+    }
 
     vec4 color = texture(CurrentSampler, texCoord);
     if (amount > 0.0) {

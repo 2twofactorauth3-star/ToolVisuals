@@ -20,7 +20,6 @@ import static ru.he3hauka.toolvisuals.client.module.VisualSetting.*;
 public final class ExtraAnimations {
     private static final PoseTransitions TRANSITIONS=new PoseTransitions();
     private static Object connection,world,player;
-    private ExtraAnimations(){}
     public static void initialize(){ReplayLifecycle.unload((entity,level)->TRANSITIONS.remove(entity.getUUID()));}
     public static void tick(Minecraft client){
         scope(client);
@@ -36,6 +35,7 @@ public final class ExtraAnimations {
         scope(client);
         if(emote||client.player==null||client.level==null||entity.level()!=client.level||!config.active(EXTRA_ANIMATIONS)||!(entity instanceof LivingEntity actor)
                 ||!actor.isAlive()||state.isSpectator||state.isInvisible||!config.flag(entity==client.player?EXTRA_SELF:EXTRA_OTHERS))return;
+        if (ru.he3hauka.toolvisuals.client.optimization.DetailLevel.simplified(entity, entity.distanceToSqr(client.player))) return;
         var activity=NONE;boolean left=false;float rowingRight=0,rowingLeft=0;
         double clock=EffectTime.at(client.level.getGameTime(),partial),phase=clock*.12;
         if(actor.isUsingItem()){

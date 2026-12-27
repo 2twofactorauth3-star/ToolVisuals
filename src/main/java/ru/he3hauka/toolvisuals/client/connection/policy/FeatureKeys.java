@@ -16,9 +16,9 @@ public final class FeatureKeys {
             Map.entry("key.toolvisuals.tape_mouse", VisualModule.TAPE_MOUSE),
             Map.entry("key.toolvisuals.emotes", VisualModule.ANIMATIONS),
             Map.entry("key.toolvisuals.paired_emotes", VisualModule.ANIMATIONS),
+            Map.entry("key.toolvisuals.clip", VisualModule.REPLAY),
             Map.entry("key.toolvisuals.replay", VisualModule.REPLAY));
 
-    private FeatureKeys() {}
 
     public static boolean allowed(ClientConfig config, String key) {
         var module = MODULES.get(key);

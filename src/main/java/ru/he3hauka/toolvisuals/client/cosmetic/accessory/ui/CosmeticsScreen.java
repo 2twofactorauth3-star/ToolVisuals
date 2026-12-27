@@ -64,6 +64,10 @@ public final class CosmeticsScreen extends VisualEditorScreen {
         slider(20,404,300,text("head_size"),.65,1.35,.05,()->headScale,value->{headScale=(float)value;cached=null;},value->Math.round(value*100)+"%");
         slider(20,444,300,text("speed"),.5,2,.1,()->speed,value->{speed=(float)value;cached=null;},value->String.format(Locale.ROOT,"%.1fx",value));
         button(20,488,300,28,text("animated"),null,()->{animated=!animated;cached=null;},()->animated);
+        button(20, 526, 300, 28, UiI18n.tr("toolvisuals.profile.self"), UiPaint.Icon.PLAYER, () -> {
+            if (minecraft.player != null) minecraft.gui.setScreen(new ru.he3hauka.toolvisuals.client.social.profile.PlayerCardScreen(
+                    this, minecraft.player.getUUID(), minecraft.player.getGameProfile().name()));
+        }, null).active = minecraft.player != null;
         button(700,64,128,28,text("armor"),null,()->armor=!armor,()->armor);
         for(var next:MotionPreview.Action.values())button(350+(next.ordinal()%4)*120,445+(next.ordinal()/4)*32,112,28,text("movement_"+next.name().toLowerCase(Locale.ROOT)),null,()->movement=next,()->movement==next);
         var presets=AccessoryPresets.Preset.values();

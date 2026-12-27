@@ -1,6 +1,8 @@
 package ru.he3hauka.toolvisuals.client.gui.module;
 
 import java.util.function.BooleanSupplier;
+import ru.he3hauka.toolvisuals.client.hud.agents.AgentSkin;
+import ru.he3hauka.toolvisuals.client.hud.agents.AgentSprite;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.sounds.SoundManager;
@@ -19,6 +21,7 @@ public class VisualsButton extends Button {
     public enum Kind { TAB, CHIP, PRIMARY, GHOST, ICON, SWITCH, OPTION, MODULE, MENU }
     MenuAppearance.Alignment sidebarAlignment;
     final Kind kind;
+    private final AgentSkin agent;
     final UiPaint.Icon icon;
     public final Component detail;
     boolean moduleSound, muteClick, stackedTab;
@@ -32,6 +35,7 @@ public class VisualsButton extends Button {
                   Component detail, Runnable action, BooleanSupplier selected) {
         super(x, y, width, height, label, button -> action.run(), DEFAULT_NARRATION);
         this.kind = kind;
+        agent = kind == Kind.MENU ? AgentSkin.forChoice(label) : null;
         moduleSound = kind == Kind.MODULE;
         this.icon = icon;
         this.detail = detail;
@@ -137,6 +141,10 @@ public class VisualsButton extends Button {
         } else if (icon != null) {
             UiPaint.icon(graphics, image, x + 10, y + (height - 13) / 2f, 13, foreground, a);
             tx += 20;
+        }
+        if (agent != null) {
+            AgentSprite.badge(graphics, agent, tx, y + (height - 20) / 2f, 20, a);
+            tx += 27;
         }
         if (kind == Kind.OPTION) tx = x + 8;
         String label = UiPaint.fit(graphics, getMessage(), x + w - tx - reserve, labelScale);

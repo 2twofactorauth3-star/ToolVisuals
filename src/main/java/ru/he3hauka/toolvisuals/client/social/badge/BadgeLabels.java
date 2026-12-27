@@ -21,7 +21,10 @@ public final class BadgeLabels {
         public static String[] choices() { return Arrays.stream(ALL).map(position -> position.choice).toArray(String[]::new); }
     }
 
-    private BadgeLabels() {}
+    public static Component tab(Component name, boolean visible) {
+        if (!visible || name == null) return name;
+        return Component.empty().append(ICON).append(" ").append(name);
+    }
 
     public static Component apply(Component name, boolean visible, Position position, BadgeRenderState state) {
         state.toolvisuals$badgeAbove(visible && name != null && position == Position.ABOVE);

@@ -1,6 +1,7 @@
 package ru.he3hauka.toolvisuals.client.replay.ui;
 
 import com.mojang.blaze3d.Blaze3D;
+import ru.he3hauka.toolvisuals.client.replay.video.ClipRecorder;
 import java.io.IOException;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -58,6 +59,14 @@ public final class ReplayLibraryScreen extends Screen {
         }
         button(px + 20, py + ph - 54, 36, 30, Component.literal("‹"), GHOST, null, () -> { page--; rebuildWidgets(); });
         button(px + 62, py + ph - 54, 36, 30, Component.literal("›"), GHOST, null, () -> { page = Math.min(page + 1, pages - 1); rebuildWidgets(); });
+        button(px + 110, py + ph - 54, Math.min(196, pw - 268), 30, tr("clips"), CHIP, UiPaint.Icon.CAMERA, () -> {
+            try {
+                Blaze3D.openPath(java.nio.file.Files.createDirectories(ClipRecorder.directory(minecraft)));
+            } catch (IOException error) {
+                ClientErrors.report("Open clip directory", error);
+                status = tr("read_error").getString();
+            }
+        });
         button(px + pw - 148, py + ph - 54, 128, 30, tr("refresh"), CHIP, UiPaint.Icon.RESET, this::refresh);
         if (recordings.isEmpty() && !loading && status.isEmpty()) refresh();
     }

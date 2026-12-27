@@ -10,7 +10,6 @@ import ru.he3hauka.toolvisuals.client.module.VisualSetting;
 import static ru.he3hauka.toolvisuals.client.module.VisualSetting.*;
 
 public final class CrosshairPainter {
-    private CrosshairPainter() { }
 
     public static boolean visibleSetting(VisualSetting setting) {
         var config = ToolVisualsClient.CONFIG;
@@ -23,7 +22,7 @@ public final class CrosshairPainter {
             case CROSSHAIR_T_STYLE -> style == 0;
             case CROSSHAIR_OUTLINE_WIDTH -> config.flag(CROSSHAIR_OUTLINE);
             case CROSSHAIR_DOT_SIZE -> style != 1 && style != 3 && config.flag(CROSSHAIR_CENTER_DOT);
-            case CROSSHAIR_SPREAD -> config.flag(CROSSHAIR_DYNAMIC);
+            case CROSSHAIR_SPREAD, CROSSHAIR_MOVE, CROSSHAIR_BOW, CROSSHAIR_HIT, CROSSHAIR_SMOOTH -> config.flag(CROSSHAIR_DYNAMIC);
             case CROSSHAIR_RED, CROSSHAIR_GREEN, CROSSHAIR_BLUE -> false;
             default -> true;
         };

@@ -29,37 +29,42 @@ final class MenuAppearanceScreen extends Screen {
     @Override protected void init() {
         controls.clear();
         panelWidth = Math.min(320, width - 16);
-        int pitch = Math.max(16, Math.min(27, (height - 37) / 8));
-        panelHeight = 33 + 8 * pitch;
+        int pitch = Math.max(16, Math.min(27, (height - 37) / 9));
+        panelHeight = 33 + 9 * pitch;
         left = (width - panelWidth) / 2;
         top = Math.max(0, (height - panelHeight) / 2);
         add(pitch, () -> tr("layout", choice(appearance().layout())), () -> {
             var a = appearance();
-            set(new MenuAppearance(next(a.layout()), a.opening(), a.density(), a.accent(), a.translucent(), a.activeStripe(), a.alignment()));
+            set(new MenuAppearance(next(a.layout()), a.opening(), a.density(), a.accent(), a.translucent(), a.activeStripe(), a.alignment(), a.glass()));
         });
         add(pitch, () -> tr("opening", choice(appearance().opening())), () -> {
             var a = appearance();
-            set(new MenuAppearance(a.layout(), next(a.opening()), a.density(), a.accent(), a.translucent(), a.activeStripe(), a.alignment()));
+            set(new MenuAppearance(a.layout(), next(a.opening()), a.density(), a.accent(), a.translucent(), a.activeStripe(), a.alignment(), a.glass()));
         });
         add(pitch, () -> tr("density", choice(appearance().density())), () -> {
             var a = appearance();
-            set(new MenuAppearance(a.layout(), a.opening(), next(a.density()), a.accent(), a.translucent(), a.activeStripe(), a.alignment()));
+            set(new MenuAppearance(a.layout(), a.opening(), next(a.density()), a.accent(), a.translucent(), a.activeStripe(), a.alignment(), a.glass()));
         });
         add(pitch, () -> tr("accent", choice(appearance().accent())), () -> {
             var a = appearance();
-            set(new MenuAppearance(a.layout(), a.opening(), a.density(), next(a.accent()), a.translucent(), a.activeStripe(), a.alignment()));
+            set(new MenuAppearance(a.layout(), a.opening(), a.density(), next(a.accent()), a.translucent(), a.activeStripe(), a.alignment(), a.glass()));
         });
         add(pitch, () -> tr("background", tr(appearance().translucent() ? "translucent" : "opaque")), () -> {
             var a = appearance();
-            set(new MenuAppearance(a.layout(), a.opening(), a.density(), a.accent(), !a.translucent(), a.activeStripe(), a.alignment()));
+            set(new MenuAppearance(a.layout(), a.opening(), a.density(), a.accent(), !a.translucent(), a.activeStripe(), a.alignment(), a.glass()));
         });
         add(pitch, () -> tr("active_stripe", UiI18n.tr(appearance().activeStripe() ? "toolvisuals.ui.on" : "toolvisuals.ui.off")), () -> {
             var a = appearance();
-            set(new MenuAppearance(a.layout(), a.opening(), a.density(), a.accent(), a.translucent(), !a.activeStripe(), a.alignment()));
+            set(new MenuAppearance(a.layout(), a.opening(), a.density(), a.accent(), a.translucent(), !a.activeStripe(), a.alignment(), a.glass()));
         });
         add(pitch, () -> tr("alignment", choice(appearance().alignment())), () -> {
             var a = appearance();
-            set(new MenuAppearance(a.layout(), a.opening(), a.density(), a.accent(), a.translucent(), a.activeStripe(), next(a.alignment())));
+            set(new MenuAppearance(a.layout(), a.opening(), a.density(), a.accent(), a.translucent(), a.activeStripe(), next(a.alignment()), a.glass()));
+        });
+        add(pitch, () -> tr("glass", UiI18n.tr(appearance().glass() ? "toolvisuals.ui.on" : "toolvisuals.ui.off")), () -> {
+            var a = appearance();
+            set(new MenuAppearance(a.layout(), a.opening(), a.density(), a.accent(), a.translucent(),
+                    a.activeStripe(), a.alignment(), !a.glass()));
         });
         int actionY = top + 26 + pitch * controls.size() + 3;
         int actionWidth = (panelWidth - 24) / 2;

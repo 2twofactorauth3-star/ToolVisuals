@@ -13,7 +13,6 @@ public final class ModuleSearch {
     private record Document(VisualModule module,List<Term> terms,Set<String> words){}
     private record Match(VisualModule module,int score){}
     private static final List<Document> DOCUMENTS=Arrays.stream(VisualModule.values()).map(ModuleSearch::document).toList();
-    private ModuleSearch(){}
     public static List<VisualModule> find(String query) {
         var variants=SearchText.variants(query.length()>80?query.substring(0,80):query);
         if(variants.isEmpty())return List.of(VisualModule.values());
@@ -56,7 +55,10 @@ public final class ModuleSearch {
     }
     private static String aliases(VisualModule module) {
         return switch(module) {
-            case SMART_AIM -> "прицел точка тренировка наведение smart aim practice";
+            case SMART_AIM -> "прицел точка тренировка наведение smart aim practice дистанция удара дальность кольцо дуга reach range";
+            case KILL_EFFECTS -> "убийство взрыв шахед молния душа kill effects";
+            case BETTER_RAIN -> "дождь брызги капли круги rain ripple";
+            case AGENTS -> "агенты помощники кодекс клод agents mascot codex claude";
             case GRAFFITI -> "граффити графити рисунок рисовать спрей graffiti spray paint";
             case TALISMAN_INDICATOR -> "талисман тотем руна свечение totem rune glint";
             case SHIELD_STATUS -> "щит статус задержка сбит блок cooldown shield status";
@@ -86,7 +88,7 @@ public final class ModuleSearch {
             case FULL_BRIGHT->"фуллбрайт яркость свет темнота brightness gamma light";
             case WORLD_PARTICLES->"частицы мира снег пыль ambient particles snow";
             case WAYPOINTS->"точки метки координаты waypoint marker";
-            case OPTIMIZATION->"оптимизация фпс лаги производительность fps performance optimization";
+            case OPTIMIZATION->"оптимизация фпс лаги производительность fps performance optimization smartblur smartradar armorlod smartshadows masspvp animationpreload analyzer анализатор тени";
             case AUTO_SPRINT->"автоспринт бег спринт sprint running";
             case CHANGE_HAND,CUSTOM_HAND->"рука руки hand viewmodel";
             case COMMAND_FIX->"команды раскладка исправление command keyboard layout";
@@ -129,6 +131,7 @@ public final class ModuleSearch {
             case KEYSTROKES->"клавиши нажатия кнопки keys keystrokes mouse";
             case POTION_HUD->"эффекты зелья поты время potion effects";
             case COOLDOWN_HUD->"кулдауны задержки перезарядка cooldown timer";
+            case BETTER_NEAR -> "игроки рядом поблизости радиус стрелки расстояние nearby radar distance arrows";
             case CLIENT_LIST->"клиентлист список клиентов игроки визуалы toolvisuals online clients list";
             case FRIENDS_LIST->"друзья френдс онлайн хп здоровье броня инвентарь friends online health armor inventory";
             case CHAT_TABS->"вкладки чат фильтры сообщения chat filter";
@@ -142,7 +145,7 @@ public final class ModuleSearch {
             case ANIMATIONS->"анимации эмоции танцы сальто emote dance animations";
             case COSMETICS->"косметика крылья рога корона нимб ушки спина голова cosmetics wings horns crown halo ears";
             case CAPES->"плащ плащи накидка мантия рисовать cape capes cloak editor";
-            case CLIENT_BADGE->"значок бейдж логотип клиент ник badge logo client nametag";
+            case CLIENT_BADGE->"значок бейдж логотип клиент ник badge logo client nametag tab таб";
         };
     }
 }

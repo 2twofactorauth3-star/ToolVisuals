@@ -32,7 +32,6 @@ public final class WorldEffects {
     private static Vec3 previous;
     private static boolean grounded;
     private static int ticks;
-    private WorldEffects() {}
     public static void initialize(){EffectPipeline.initialize();ClientTickEvents.END_CLIENT_TICK.register(WorldEffects::tick);}
     public static void extract(LevelRenderState state){
         var client=Minecraft.getInstance();
@@ -47,6 +46,8 @@ public final class WorldEffects {
         if(client.level!=level||client.player==null){
             level=client.level;previous=null;grounded=false;ticks=0;HURT.clear();SEEN.clear();TIMELINE.clear();EffectRenderer.clear();
         }
+        BetterRain.tick(client);
+        KillEffects.tick(client);
         VisualTarget.tick(client);VisualWorld.tick(client);
         if(client.player==null||level==null){ExtraHud.reset();return;}
         if(client.isPaused())return;

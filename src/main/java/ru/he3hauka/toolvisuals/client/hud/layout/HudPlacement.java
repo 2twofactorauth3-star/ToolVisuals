@@ -11,6 +11,7 @@ import ru.he3hauka.toolvisuals.client.config.*;
 import ru.he3hauka.toolvisuals.client.diagnostics.ModuleLog;
 import ru.he3hauka.toolvisuals.client.hud.HudFormats;
 import ru.he3hauka.toolvisuals.client.hud.VisualHud;
+import ru.he3hauka.toolvisuals.client.hud.agents.HudAgents;
 import ru.he3hauka.toolvisuals.client.hud.info.InfoHudPart;
 import ru.he3hauka.toolvisuals.client.module.VisualModule;
 import ru.he3hauka.toolvisuals.client.module.VisualSetting;
@@ -26,7 +27,6 @@ public final class HudPlacement {
     private static final Map<VisualSetting, Bounds> PARTS = new EnumMap<>(VisualSetting.class);
     private static HudFilter filter;
 
-    // Record actual post-scale content, including sparse armor rows and hidden metrics.
     public static void part(GuiGraphicsExtractor graphics, VisualSetting setting, float x, float y, float w, float h) {
         if (preview() || !(Minecraft.getInstance().gui.screen() instanceof ChatScreen)) return;
         var point = graphics.pose().transformPosition(x, y, new Vector2f());
@@ -38,7 +38,6 @@ public final class HudPlacement {
             if (entry.getKey().module == element.module && entry.getValue().contains(x,y)) return entry.getKey();
         return null;
     }
-    private HudPlacement() {}
     public static boolean preview() { return filter != null; }
     public static boolean samples(){return preview()&&Minecraft.getInstance().gui.screen() instanceof HudEditorScreen editor&&editor.samples;}
     public static boolean show(VisualModule module) {
@@ -46,14 +45,22 @@ public final class HudPlacement {
     }
     public static Map<HudElement, Bounds> bounds() { return Map.copyOf(BOUNDS); }
     public static void updateBounds(HudElement element,Bounds bounds){BOUNDS.put(element,bounds);}
-    public static void beginFrame(){if(!preview()){BOUNDS.clear();PARTS.clear();HudPanels.begin();}}
+    public static void beginFrame() {
+        if (preview()) return;
+        BOUNDS.clear();
+        PARTS.clear();
+        HudPanels.begin();
+        HudAgents.begin();
+    }
     static void drawPreview(GuiGraphicsExtractor graphics, HudFilter scope) {
         BOUNDS.clear();
         HudMask.clear();
         filter = scope;
         try {
+            HudAgents.begin();
             VisualHud.draw(graphics);
             if (show(VisualModule.BOSS_BAR_CUSTOMIZER)) BossBars.preview(graphics);
+            HudAgents.draw(graphics);
         } finally {
             filter = null;
         }
@@ -90,9 +97,9 @@ public final class HudPlacement {
         if (client.gui.screen() instanceof ChatScreen && InfoHudPart.forElement(element) != null)
             bottom -= 18 / sy;
         placedY = Math.clamp(placedY, 0, Math.max(0, bottom));
+        var origin = graphics.pose().transformPosition(placedX, placedY, new Vector2f());
         if (preview()||client.gui.screen() instanceof ChatScreen&&HudDragging.enabled(element,ToolVisualsClient.CONFIG)) {
-            var point = graphics.pose().transformPosition(placedX, placedY, new Vector2f());
-            updateBounds(element, new Bounds(point.x, point.y, scaledWidth * sx, scaledHeight * sy));
+            updateBounds(element, new Bounds(origin.x, origin.y, scaledWidth * sx, scaledHeight * sy));
         }
         graphics.pose().pushMatrix();graphics.pose().translate(placedX-x*fx,placedY-y*fy);graphics.pose().scale(fx,fy);
     }

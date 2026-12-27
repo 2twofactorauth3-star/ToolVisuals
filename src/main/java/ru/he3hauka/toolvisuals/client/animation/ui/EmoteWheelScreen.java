@@ -44,8 +44,9 @@ public final class EmoteWheelScreen extends Screen {
         for(var category:EmoteGroup.values())widgets.add(addWidget(new VisualsButton(Math.round(cx-280+category.ordinal()*94),Math.round(cy-224),90,30,tr("group."+category.id),VisualsButton.Kind.CHIP,null,Component.empty(),()->category(category),()->group==category)));
         widgets.add(button(cx-134,cy+220,128,tr("back"),this::onClose));
         widgets.add(button(cx+6,cy+220,128,tr("stop"),()->{Emotes.stop(true);minecraft.gui.setScreen(null);}));
-        widgets.add(button(cx-134,cy+254,268,UiI18n.tr("toolvisuals.cloud.rooms"),
+        widgets.add(button(cx-235,cy+254,230,UiI18n.tr("toolvisuals.cloud.rooms"),
                 ()->minecraft.gui.setScreen(new ru.he3hauka.toolvisuals.client.cloud.CloudScreen(this,true))));
+        widgets.add(button(cx+5,cy+254,230,tr("studio"),()->minecraft.gui.setScreen(new EmoteEditorScreen(this))));
         buttons=List.copyOf(widgets);
     }
     private VisualsButton button(float x,float y,int width,Component label,Runnable action){return addWidget(new VisualsButton(Math.round(x),Math.round(y),width,30,label,VisualsButton.Kind.CHIP,null,Component.empty(),action,null));}

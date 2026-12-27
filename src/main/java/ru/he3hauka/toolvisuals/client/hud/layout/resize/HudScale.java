@@ -16,10 +16,10 @@ public final class HudScale {
             entry(INFO_HUD,INFO_WHEEL_RESIZE),entry(ARMOR_HUD,ARMOR_WHEEL_RESIZE),entry(TARGET_HUD,TARGET_WHEEL_RESIZE),
             entry(HEALTH_INDICATOR,HEALTH_WHEEL_RESIZE),entry(KEYSTROKES,KEYS_WHEEL_RESIZE),entry(POTION_HUD,POTION_WHEEL_RESIZE),
             entry(INVENTORY_HUD,INVENTORY_WHEEL_RESIZE),entry(COOLDOWN_HUD,COOLDOWN_WHEEL_RESIZE),entry(FRIENDS_LIST,FRIENDS_WHEEL_RESIZE),
+            entry(BETTER_NEAR, NEAR_WHEEL_RESIZE),
             entry(CLIENT_LIST,CLIENT_LIST_WHEEL_RESIZE),entry(SESSION_STATS,SESSION_WHEEL_RESIZE),entry(TOOL_PRESENTS,PRESENTS_WHEEL_RESIZE),
             entry(BOSS_BAR_CUSTOMIZER,BOSS_WHEEL_RESIZE),entry(MUSIC_HUD,MUSIC_WHEEL_RESIZE),entry(BUFF_TRACKER,BUFF_WHEEL_RESIZE),
             entry(KRYPTON_OPTIMIZATION,KRYPTON_WHEEL_RESIZE));
-    private HudScale(){}
     public static double sanitize(double scale){return Double.isFinite(scale)?Math.round(Math.clamp(scale,MIN,MAX)*10000)/10000d:1;}
     public static void toggleWheel(HudElement element,ClientConfig config) {
         config.setValue(CONTROLS.get(element.module), enabled(element,config) ? 0 : 1);

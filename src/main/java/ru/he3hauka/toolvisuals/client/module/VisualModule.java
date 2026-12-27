@@ -67,6 +67,7 @@ public enum VisualModule {
     POTION_HUD("PotionHUD", ModuleCategory.HUD),
     COOLDOWN_HUD("CooldownHUD", ModuleCategory.HUD),
     FRIENDS_LIST("FriendsList", ModuleCategory.HUD),
+    BETTER_NEAR("BetterNear", ModuleCategory.HUD),
     CLIENT_LIST("ClientList", ModuleCategory.HUD),
     SESSION_STATS("SessionStats", ModuleCategory.HUD),
     MUSIC_HUD("MusicHUD", ModuleCategory.HUD),
@@ -95,7 +96,10 @@ public enum VisualModule {
     SMART_AIM("SmartAim", ModuleCategory.PLAYER),
     SHIELD_STATUS("ShieldStatus", ModuleCategory.HUD),
     TALISMAN_INDICATOR("TalismanIndicator", ModuleCategory.RENDER),
-    GRAFFITI("Graffiti", ModuleCategory.RENDER);
+    GRAFFITI("Graffiti", ModuleCategory.RENDER),
+    KILL_EFFECTS("KillEffects", ModuleCategory.RENDER),
+    BETTER_RAIN("BetterRain", ModuleCategory.WORLD),
+    AGENTS("Agents", ModuleCategory.HUD);
 
     public final String title;
     public final String id;

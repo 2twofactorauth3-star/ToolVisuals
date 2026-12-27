@@ -14,6 +14,7 @@ import ru.he3hauka.toolvisuals.client.hud.layout.HudPlacement;
 import ru.he3hauka.toolvisuals.client.module.VisualModule;
 import ru.he3hauka.toolvisuals.client.optimization.diagnostics.DiagnosticHud;
 import ru.he3hauka.toolvisuals.client.optimization.diagnostics.Diagnostics;
+import ru.he3hauka.toolvisuals.client.optimization.diagnostics.PerformanceAnalyzer;
 import ru.he3hauka.toolvisuals.client.render.filter.NoRender;
 
 import static ru.he3hauka.toolvisuals.client.render.filter.RenderOption.*;
@@ -23,8 +24,10 @@ public abstract class HudMixin {
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     private void toolvisuals$visualHud(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
         long started=Diagnostics.start(Diagnostics.Section.HUD);
-        try{VisualHud.draw(graphics);}
+        long hudTimer = PerformanceAnalyzer.start();
+        try { VisualHud.draw(graphics); }
         finally{Diagnostics.end(Diagnostics.Section.HUD,started);}
+        PerformanceAnalyzer.end(PerformanceAnalyzer.Part.HUD, hudTimer);
         DiagnosticHud.draw(graphics);
     }
     @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)

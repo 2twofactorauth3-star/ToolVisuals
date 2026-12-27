@@ -1,6 +1,8 @@
 package ru.he3hauka.toolvisuals.client.animation.death;
 
 import net.minecraft.client.Minecraft;
+import ru.he3hauka.toolvisuals.client.effects.KillEffects;
+import ru.he3hauka.toolvisuals.client.effects.StrikeEcho;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
 import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
@@ -19,13 +21,17 @@ public final class DeathAscension {
     private record Appearance(PlayerSkin skin,EntityType<?> type,float yaw,int light){}
     private static final AscensionTimeline<Appearance> TIMELINE=new AscensionTimeline<>();
     private static Object connection,world;
-    private DeathAscension(){}
+    public static boolean hideBody(int entity) {
+        return ToolVisualsClient.CONFIG.active(DEATH_ASCENSION)
+                && ToolVisualsClient.CONFIG.flag(DEATH_HIDE_BODY) && TIMELINE.containsEntity(entity);
+    }
+
     private static void scope(Minecraft client){
         if(connection!=client.getConnection()||world!=client.level||!ToolVisualsClient.CONFIG.active(DEATH_ASCENSION)){TIMELINE.clear();connection=client.getConnection();world=client.level;}
     }
     public static void event(ClientboundEntityEventPacket packet){
         var client=Minecraft.getInstance();scope(client);
-        if(packet.getEventId()==3&&client.level!=null&&packet.getEntity(client.level) instanceof Player player)capture(player);
+        if(packet.getEventId()==3&&client.level!=null&&packet.getEntity(client.level) instanceof Player player && !KillEffects.hasEcho(player.getId())) capture(player);
     }
     public static void preview(){var client=Minecraft.getInstance();if(client.player!=null)capture(client.player);}
     private static void capture(Player player){
@@ -37,6 +43,7 @@ public final class DeathAscension {
         TIMELINE.start(player.getUUID(),player.getId(),new Appearance(state.skin,player.getType(),state.bodyRot,client.getEntityRenderDispatcher().getRenderer(player).getPackedLightCoords(player,1)),player.getX(),player.getY(),player.getZ(),client.level.getGameTime()/20d,config.value(DEATH_DURATION),config.value(DEATH_HEIGHT));
     }
     public static void extract(LevelRenderState level){
+        StrikeEcho.extract(level);
         var client=Minecraft.getInstance();scope(client);var config=ToolVisualsClient.CONFIG;
         if(client.player==null||client.level==null||!config.active(DEATH_ASCENSION)||NoRender.hides(RenderOption.PLAYERS))return;
         double now=EffectTime.at(level.gameTime,level.worldPartialTicks)/20,range=config.value(DEATH_DISTANCE);var souls=TIMELINE.active(now);

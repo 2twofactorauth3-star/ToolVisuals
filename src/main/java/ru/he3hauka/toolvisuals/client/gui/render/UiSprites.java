@@ -20,7 +20,11 @@ import ru.he3hauka.toolvisuals.client.gui.text.TextRasterSizing;
 public final class UiSprites {
     private static final Map<String, Identifier> TEXTURES = new HashMap<>();
 
-    private UiSprites() {}
+
+    public static void aimCorners(GuiGraphicsExtractor graphics, boolean ready, float size, Supplier<BufferedImage> draw) {
+        var id = texture(ready ? "aim_corners" : "aim_recharge", draw, true);
+        blit(graphics, id, -size / 2, -size / 2, size, size, 0, 0, 256, 256, 256, 0xffffffff);
+    }
 
     public static void colorWheel(GuiGraphicsExtractor g,float x,float y,float size) {
         int pixels=256;
@@ -98,8 +102,6 @@ public final class UiSprites {
         blit(g,id,-outer,-outer,outer*2,outer*2,0,0,pixels,pixels,pixels,color);g.pose().popMatrix();
     }
 
-    // A single continuous signed distance field. The symmetric UV endpoints encode
-    // both half extents in radius units, including half a radius of AA padding.
     static void rounded(GuiGraphicsExtractor g, float x, float y, float width, float height, float r, int color) {
         var id = texture("rounded", () -> {
             var white = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);

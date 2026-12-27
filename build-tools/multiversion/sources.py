@@ -309,8 +309,6 @@ def translate(text,version):
         end=text.index('        Hat hat',start)
         text=text[:start]+'        ru.he3hauka.toolvisuals.client.compatibility.render.ScreenLines.draw(current.strokes,camera,collector);\n'+text[end:]
         text=text.replace('.setLineWidth(width)','')
-    if version=='1.21.4' and 'public final class DeathAscension {' in text:
-        text=text.replace('    private DeathAscension(){}','    private DeathAscension(){}\n    public static boolean hideBody(int entity){return ToolVisualsClient.CONFIG.active(DEATH_ASCENSION)&&ToolVisualsClient.CONFIG.flag(DEATH_HIDE_BODY)&&TIMELINE.containsEntity(entity);}')
     if version=='1.21.4':
         text=text.replace('.getMainCamera().position()', '.getMainCamera().getPosition()')
         text=text.replace('var mode=client.getWindow().getVideoMode();','int refresh=client.getWindow().getRefreshRate();')

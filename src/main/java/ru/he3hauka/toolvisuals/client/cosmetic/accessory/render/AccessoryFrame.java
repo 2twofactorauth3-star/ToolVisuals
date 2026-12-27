@@ -28,8 +28,22 @@ public final class AccessoryFrame {
         move*=profile.flexibility;run*=profile.flexibility;rise*=profile.flexibility;fall*=profile.flexibility;
         glide*=profile.flexibility;swim*=profile.flexibility;crouch*=profile.flexibility;turn*=profile.flexibility;landing*=profile.flexibility;
         double stride=motion.stride*Math.TAU,bob=Math.sin(stride*2);
-        wingHinge=rest+(look.animated()?(float)Math.sin(phase)*amplitude:0)+(float)(-.06*move-.22*run-.38*crouch-.48*swim+(.04-rest)*glide+.04*fall+.02*rise+.10*landing);
-        wingFlex=(look.animated()?(float)Math.sin(phase-.65)*amplitude*.85f:0)+(float)(-.10*run-.16*swim-.12*crouch+.10*rise-.08*fall-.08*landing);
+        double stroke = switch (look.back()) {
+            case ANGEL -> Math.sin(phase) - .18 * Math.sin(2 * phase);
+            case DEMON -> Math.sin(phase) + .23 * Math.sin(2 * phase);
+            case MECHANICAL -> Math.tanh(2.4 * Math.sin(phase));
+            case HOLOGRAM -> Math.sin(phase) * .68 + Math.sin(phase * 3) * .32;
+            default -> Math.sin(phase);
+        };
+        wingHinge=rest+(look.animated()?(float)stroke*amplitude:0)+(float)(-.06*move-.22*run-.38*crouch-.48*swim+(.04-rest)*glide+.04*fall+.02*rise+.10*landing);
+        double flex = switch (look.back()) {
+            case MECHANICAL -> .24 * Math.tanh(2 * Math.sin(phase - .86));
+            case DEMON -> .21 * Math.sin(phase - 1.05);
+            case ANGEL -> .17 * Math.sin(phase - .82);
+            case HOLOGRAM -> .16 * Math.cos(phase * 2);
+            default -> Math.sin(phase - .65) * amplitude * .85;
+        };
+        wingFlex=(look.animated()?(float)flex:0)+(float)(-.10*run-.16*swim-.12*crouch+.10*rise-.08*fall-.08*landing);
         wingRoll=(look.animated()?(float)Math.sin(phase+.35)*amplitude*.12f:0)+(float)(-.08*rise-.10*fall+.07*crouch+.04*swim+Math.sin(stride)*(.018*move+.015*run)*(1-.6*glide));
         wingPitch=(float)(-.04*move-.11*run+.10*rise-.06*fall+.11*swim+.07*landing);wingBank=(float)(turn*.08);wingBankRoll=(float)(-turn*.06);
         wingLift=(float)(bob*.007*move-landing*.01);
@@ -39,7 +53,9 @@ public final class AccessoryFrame {
         headYaw=(float)Math.clamp(head*(-.04*motion.headTurn-.025*motion.turn),-.09,.09);
         headRoll=(float)Math.clamp(head*(-.035*motion.turn-.045*motion.headTurn+Math.sin(stride)*.010*motion.move),-.09,.09);
         headLift=floating?(float)(head*(.008*bob*motion.move+.014*motion.landing+.020*motion.glide)):0;
-        backColors=AccessoryShading.paints(look.backColors(),seconds);headColors=AccessoryShading.paints(look.headColors(),seconds);
+        backColors = look.back() == AccessoryLook.Back.HOLOGRAM
+                ? HologramLight.paints(look, phase, seconds) : AccessoryShading.paints(look.backColors(), seconds);
+        headColors = AccessoryShading.paints(look.headColors(),seconds);
     }
     int[] paints(boolean head){return head?headColors:backColors;}
     public int color(boolean head,int tone,float shade){

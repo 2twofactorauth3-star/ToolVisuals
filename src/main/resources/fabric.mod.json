@@ -16,7 +16,8 @@
     "client": [
       "ru.he3hauka.toolvisuals.client.ToolVisualsClient",
       "ru.he3hauka.toolvisuals.client.talisman.TalismanIndicator",
-      "ru.he3hauka.toolvisuals.client.graffiti.GraffitiClient"
+      "ru.he3hauka.toolvisuals.client.graffiti.GraffitiClient",
+      "ru.he3hauka.toolvisuals.client.replay.video.ClipRecorder"
     ],
     "voicechat": [
       "ru.he3hauka.toolvisuals.client.voice.SimpleVoicePlugin"

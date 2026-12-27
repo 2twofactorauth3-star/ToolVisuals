@@ -22,6 +22,7 @@ public abstract class TalismanModelMixin {
     @Inject(method = "updateForTopItem", at = @At("RETURN"))
     private void toolvisuals$rune(ItemStackRenderState state, ItemStack stack, ItemDisplayContext display,
                                   Level level, ItemOwner owner, int seed, CallbackInfo ci) {
+        ru.he3hauka.toolvisuals.client.optimization.DetailLevel.glint(state, stack, display, owner);
         if (!stack.is(Items.TOTEM_OF_UNDYING) || !(state instanceof PotionLiquid.Layers layers)
                 || !ToolVisualsClient.CONFIG.active(VisualModule.TALISMAN_INDICATOR)) return;
         if (!RuneGlint.visible(display, owner instanceof Player player ? player.getMainArm() : null)) return;

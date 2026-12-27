@@ -1,6 +1,11 @@
 package ru.he3hauka.toolvisuals.client.hud.target;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.DefaultPlayerSkin;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.resources.Identifier;
+import ru.he3hauka.toolvisuals.client.ToolVisualsClient;
+import static ru.he3hauka.toolvisuals.client.module.VisualSetting.*;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
@@ -11,13 +16,21 @@ import org.joml.Vector2f;
 import org.joml.Vector3f;
 
 public final class TargetPortrait {
-    private TargetPortrait() {}
     public static void draw(GuiGraphicsExtractor g, LivingEntity target, float x, float y, float size,float opacity) {
-        boolean head = ru.he3hauka.toolvisuals.client.ToolVisualsClient.CONFIG.value(
-                ru.he3hauka.toolvisuals.client.module.VisualSetting.TARGET_PORTRAIT) == 0;
-        if (head && target instanceof net.minecraft.client.player.AbstractClientPlayer player) {
-            net.minecraft.client.gui.components.PlayerFaceExtractor.extractRenderState(g, player.getSkin(),
-                    Math.round(x), Math.round(y), Math.round(size),ru.he3hauka.toolvisuals.client.hud.target.PortraitTint.color(opacity,false));
+        var config = ToolVisualsClient.CONFIG;
+        boolean head = config.value(TARGET_PORTRAIT) != 1;
+        if (head && target instanceof AbstractClientPlayer player) {
+            var skin = player.getSkin();
+            Identifier texture = skin == null ? null : skin.body().texturePath();
+            if (texture == null) texture = DefaultPlayerSkin.get(player.getUUID()).body().texturePath();
+            int tint = PortraitTint.color(opacity, false);
+            if ((tint >>> 24) == 0 || size < 1) return;
+            if (config.value(TARGET_PORTRAIT) == 2) {
+                TurningHead.draw(g, player, texture, x, y, size, tint, config.flag(TARGET_HAT_LAYER));
+                return;
+            }
+            net.minecraft.client.gui.components.PlayerFaceExtractor.extractRenderState(g, texture,
+                    Math.round(x), Math.round(y), Math.round(size), config.flag(TARGET_HAT_LAYER), false, tint);
             return;
         }
         var renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(target);

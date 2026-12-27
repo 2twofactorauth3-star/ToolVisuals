@@ -5,15 +5,16 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import ru.he3hauka.toolvisuals.client.ToolVisualsClient;
 import ru.he3hauka.toolvisuals.client.gui.render.UiPaint;
+import ru.he3hauka.toolvisuals.client.hud.agents.HudAgents;
 
-/** All panel backgrounds pass through this renderer, including split rows and keys. */
+
 public final class HudPanels {
-    private HudPanels() {}
     private static final EnumMap<HudElement,Transition> transitions = new EnumMap<>(HudElement.class);
     private static long now, frame;
     private static HudStyle style = HudStyle.CLASSIC;
     private static int accent;
     private static Transition active;
+    private static HudElement current;
 
     static final class Transition {
         float width,height,enter;
@@ -48,6 +49,7 @@ public final class HudPanels {
     }
 
     static Transition prepare(HudElement element,float w,float h,boolean interactive) {
+        current = element;
         style=style(element);
         accent=ToolVisualsClient.CONFIG.lightTheme()?0xff7650ce:0xff9e80f5;
         active=null;
@@ -70,10 +72,11 @@ public final class HudPanels {
         radius=Math.min(radius,Math.min(w,h)/2);
         float alpha=(fill>>>24)/255f*style.opacity()/100f;
         int background=UiPaint.alpha(fill,style.opacity()/100f);
-        if(style.blur()>0 || active!=null && active.color==0) {
+        if (HudAgents.collecting() || style.blur()>0 || active!=null && active.color==0) {
             var point=g.pose().transformPosition(x,y,new org.joml.Vector2f());
             float left=point.x, top=point.y;
             float width=g.pose().m00()*w, height=g.pose().m11()*h, corner=radius*Math.min(g.pose().m00(),g.pose().m11());
+            HudAgents.surface(current, left, top, width, height, corner);
             if(style.blur()>0) HudMask.add(left,top,width,height,corner,style.blur(),g.guiWidth(),g.guiHeight());
             if(active!=null && active.color==0) {
                 active.x=left; active.y=top; active.w=width; active.h=height; active.r=corner; active.color=background;
@@ -91,7 +94,7 @@ public final class HudPanels {
             UiPaint.rounded(g,x+1,y+3,2,h-6,1,UiPaint.alpha(accent,alpha));
     }
 
-    /** Retain only geometry on exit. Never retain player names, items or media. */
+
     public static void finish(GuiGraphicsExtractor g) {
         if(HudPlacement.preview()) return;
         var iterator=transitions.entrySet().iterator();

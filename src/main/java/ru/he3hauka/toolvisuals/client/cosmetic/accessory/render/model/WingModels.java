@@ -6,7 +6,6 @@ import ru.he3hauka.toolvisuals.cosmetic.accessory.AccessoryLook;
 import static ru.he3hauka.toolvisuals.client.cosmetic.accessory.render.model.MeshPrimitives.*;
 
 public final class WingModels {
-    private WingModels(){}
     public static AccessoryModel build(AccessoryLook.Back type,boolean far){
         var b=new AccessoryMesh.Builder();int split;
         switch(type){
@@ -24,6 +23,7 @@ public final class WingModels {
             case SOLAR -> split = FestivalWings.solar(b, far);
             case LUNAR -> split = FestivalWings.lunar(b, far);
             case PETAL -> split = FestivalWings.petal(b, far);
+            case HOLOGRAM -> split = HoloWings.build(b, far);
             case SWORDS -> split=BackOrnaments.swords(b,far);
             default -> throw new IllegalArgumentException("Unknown wing model");
         }
@@ -175,7 +175,7 @@ public final class WingModels {
         }
         return split;
     }
-    private static void attachment(AccessoryMesh.Builder b,boolean far,int color){
+    static void attachment(AccessoryMesh.Builder b,boolean far,int color){
         tube(b,t->bezier(p(.005,.10,-.10),p(-.025,.065,-.03),p(.012,.065,.08),p(.025,.10,.14),t),far?2:4,far?5:8,t->.018+.015*Math.sin(t*Math.PI),color,color);
     }
 }

@@ -13,26 +13,31 @@ import org.joml.Vector4f;
 import ru.he3hauka.toolvisuals.client.ToolVisualsClient;
 import ru.he3hauka.toolvisuals.client.camera.FreeLook;
 import ru.he3hauka.toolvisuals.client.gui.render.UiPaint;
+import ru.he3hauka.toolvisuals.client.gui.render.UiSprites;
 import ru.he3hauka.toolvisuals.client.render.filter.NoRender;
 import ru.he3hauka.toolvisuals.client.replay.playback.ReplayScope;
 
 import static ru.he3hauka.toolvisuals.client.module.VisualModule.SMART_AIM;
 import static ru.he3hauka.toolvisuals.client.module.VisualSetting.SMART_AIM_SIZE;
+import static ru.he3hauka.toolvisuals.client.module.VisualSetting.SMART_AIM_STYLE;
 
 public final class SmartAim {
     private static final double MIN_ALIGNMENT = 0.87;
     private static final double[] HEIGHTS = {0.59, 0.76, 0.43, 0.26};
     private record Hint(Player target, double height) {}
-    private record Marker(Player target, float x, float y, boolean attackReady) {}
+    private record Marker(Player target, float x, float y, float span, boolean attackReady) {}
     private static Hint hint;
     private static volatile Marker marker;
 
-    private SmartAim() {}
 
     private static boolean enabled(Minecraft client) {
+        return available(client) && client.options.getCameraType().isFirstPerson();
+    }
+
+    static boolean available(Minecraft client) {
         return ToolVisualsClient.CONFIG.active(SMART_AIM) && client.level != null && client.player != null
                 && client.player.isAlive() && !client.player.isSpectator() && client.gui.screen() == null
-                && client.options.getCameraType().isFirstPerson() && !FreeLook.active() && !ReplayScope.active();
+                && !FreeLook.active() && !ReplayScope.active();
     }
 
     static boolean visiblePlayer(Minecraft client, Player other) {
@@ -42,23 +47,47 @@ public final class SmartAim {
 
     public static void tick(Minecraft client) {
         hint = null;
-        if (!enabled(client)) { marker = null; return; }
+        ReachGuide.target = null;
+        if (!available(client)) {
+            marker = null;
+            return;
+        }
+        boolean manual = client.options.getCameraType().isFirstPerson();
+        boolean guide = ReachGuide.mode() != ReachGuide.OFF;
+        if (!manual) marker = null;
+        if (!manual && !guide) return;
         Vec3 eye = client.player.getEyePosition(1), view = client.player.getViewVector(1);
-        double reach = Math.clamp(client.player.entityInteractionRange(), 0, 6);
+        double reach = ReachGuide.distance(client.player.entityInteractionRange());
+        if (reach <= 0) {
+            marker = null;
+            return;
+        }
+        double search = guide ? reach + 2 : reach;
         double best = MIN_ALIGNMENT;
+        double preview = MIN_ALIGNMENT;
         int examined = 0;
-        var area = AABB.ofSize(eye, reach * 2, reach * 2, reach * 2);
+        var area = AABB.ofSize(eye, search * 2, search * 2, search * 2);
         for (var rival : client.level.getEntitiesOfClass(Player.class, area, player -> visiblePlayer(client, player))) {
-            double alignment = rival.getBoundingBox().getCenter().subtract(eye).normalize().dot(view);
+            var bounds = rival.getBoundingBox();
+            double alignment = bounds.getCenter().subtract(eye).normalize().dot(view);
             if (alignment <= best) continue;
             if (++examined > 12) break;
-            var bounds = rival.getBoundingBox();
-            double height = chooseHeight(bounds, eye, view, reach, point -> clear(client, rival, eye, point));
-            if (height < 0) continue;
-            best = alignment;
-            hint = new Hint(rival, height);
+            if (manual) {
+                double height = chooseHeight(bounds, eye, view, reach, point -> clear(client, rival, eye, point));
+                if (height >= 0) {
+                    best = alignment;
+                    hint = new Hint(rival, height);
+                    continue;
+                }
+            }
+            if (guide && hint == null && alignment > preview
+                    && ReachGuide.visible(bounds, eye, search, point -> clear(client, rival, eye, point))) {
+                preview = alignment;
+                ReachGuide.target = rival;
+            }
         }
         if (hint == null) marker = null;
+        else if (guide) ReachGuide.target = hint.target;
     }
 
     public static double chooseHeight(AABB bounds, Vec3 eye, Vec3 direction, double reach, Predicate<Vec3> visible) {
@@ -72,13 +101,13 @@ public final class SmartAim {
         return -1;
     }
 
-    private static Vec3 surface(AABB bounds, Vec3 eye, double height) {
+    static Vec3 surface(AABB bounds, Vec3 eye, double height) {
         var center = bounds.getCenter();
         var body = new Vec3(center.x, bounds.minY + bounds.getYsize() * height, center.z);
         return bounds.contains(eye) ? body : bounds.clip(eye, body).orElse(null);
     }
 
-    private static boolean clear(Minecraft client, Player target, Vec3 eye, Vec3 point) {
+    static boolean clear(Minecraft client, Player target, Vec3 eye, Vec3 point) {
         if (client.level.clip(new ClipContext(eye, point, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, client.player))
                 .getType() != HitResult.Type.MISS) return false;
         var rayBounds = new AABB(eye, point).inflate(.15);
@@ -100,7 +129,7 @@ public final class SmartAim {
         var player = aim.target;
         var bounds = player.getBoundingBox().move(player.getPosition(state.worldPartialTicks).subtract(player.position()));
         var point = surface(bounds, camera.pos, aim.height);
-        double reach = Math.clamp(client.player.entityInteractionRange(), 0, 6);
+        double reach = ReachGuide.distance(client.player.entityInteractionRange());
         if (point == null || point.distanceToSqr(camera.pos) > reach * reach || !clear(client, player, camera.pos, point)) return;
         var offset = point.subtract(camera.pos);
         var clip = new Vector4f((float) offset.x, (float) offset.y, (float) offset.z, 1);
@@ -109,7 +138,10 @@ public final class SmartAim {
         if (!Float.isFinite(clip.w) || clip.w <= .01f) return;
         float x = clip.x / clip.w, y = clip.y / clip.w;
         if (!Float.isFinite(x) || !Float.isFinite(y) || Math.abs(x) > 1 || Math.abs(y) > 1) return;
-        marker = new Marker(player, x * .5f + .5f, .5f - y * .5f, client.player.getAttackStrengthScale(0) >= 1);
+        double width = Math.min(bounds.getXsize(), bounds.getYsize() * .45);
+        float span = (float) (width * .5 * Math.abs(camera.projectionMatrix.m11()) / clip.w);
+        if (!Float.isFinite(span)) return;
+        marker = new Marker(player, x * .5f + .5f, .5f - y * .5f, span, client.player.getAttackStrengthScale(0) >= 1);
     }
 
     public static void draw(GuiGraphicsExtractor graphics) {
@@ -117,8 +149,22 @@ public final class SmartAim {
         var current = marker;
         if (current == null || !enabled(client) || !visiblePlayer(client, current.target)) return;
         float scale = Math.clamp(client.getWindow().getHeight() / 720f, 1, 2) / client.getWindow().getGuiScale();
-        float radius = ToolVisualsClient.CONFIG.number(SMART_AIM_SIZE) * scale * .5f;
+        float setting = ToolVisualsClient.CONFIG.number(SMART_AIM_SIZE);
         float x = graphics.guiWidth() * current.x, y = graphics.guiHeight() * current.y;
+        if (ToolVisualsClient.CONFIG.value(SMART_AIM_STYLE) == 0) {
+            float size = AimCorners.size(current.span * graphics.guiHeight(), graphics.guiHeight(), scale, setting);
+            graphics.pose().pushMatrix();
+            try {
+                graphics.pose().translate(x, y);
+                graphics.pose().rotate(AimCorners.rotation(System.nanoTime()));
+                UiSprites.aimCorners(graphics, current.attackReady, size,
+                        current.attackReady ? AimCorners.READY : AimCorners.CHARGING);
+            } finally {
+                graphics.pose().popMatrix();
+            }
+            return;
+        }
+        float radius = setting * scale * .5f;
         UiPaint.rounded(graphics, x - radius - scale, y - radius - scale, (radius + scale) * 2,
                 (radius + scale) * 2, radius + scale, 0xa0181421);
         UiPaint.rounded(graphics, x - radius, y - radius, radius * 2, radius * 2,

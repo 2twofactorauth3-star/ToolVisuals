@@ -6,7 +6,7 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import ru.he3hauka.toolvisuals.client.ToolVisualsClient;
-import ru.he3hauka.toolvisuals.client.crosshair.CrosshairPainter;
+import ru.he3hauka.toolvisuals.client.crosshair.DynamicCrosshair;
 import ru.he3hauka.toolvisuals.client.friends.ui.FriendsListHud;
 import ru.he3hauka.toolvisuals.client.gui.render.UiPaint;
 import ru.he3hauka.toolvisuals.client.hud.layout.HudPanels;
@@ -23,6 +23,10 @@ import ru.he3hauka.toolvisuals.client.hud.layout.HudElement;
 import ru.he3hauka.toolvisuals.client.hud.layout.HudPlacement;
 import ru.he3hauka.toolvisuals.client.hud.modules.ModuleListLimit;
 import ru.he3hauka.toolvisuals.client.hud.modules.ModuleListOrder;
+import ru.he3hauka.toolvisuals.client.hud.near.BetterNearHud;
+import ru.he3hauka.toolvisuals.client.hud.agents.HudAgents;
+import ru.he3hauka.toolvisuals.client.optimization.diagnostics.PerformanceAnalyzer;
+import ru.he3hauka.toolvisuals.client.optimization.diagnostics.PerformanceAnalyzer.Part;
 import ru.he3hauka.toolvisuals.client.hud.tab.ExtraTab;
 import ru.he3hauka.toolvisuals.client.module.VisualModule;
 import ru.he3hauka.toolvisuals.client.music.ui.MusicHud;
@@ -52,7 +56,6 @@ public final class VisualHud {
     private static long moduleRevision = -1;
     private static float moduleDensity;
     private static String moduleUser = "";
-    private VisualHud() {}
     public static void draw(GuiGraphicsExtractor graphics) {
         if(ReplayScope.active())return;
         var client = Minecraft.getInstance();
@@ -63,6 +66,7 @@ public final class VisualHud {
         if (!HudPlacement.preview()) WorldLabels.draw(graphics, palette);
         if (!HudPlacement.preview() || HudPlacement.show(TOOL_PRESENTS)) PresentsHud.draw(graphics, palette);
         if (!HudPlacement.preview()) {
+            ru.he3hauka.toolvisuals.client.replay.video.ClipRecorder.indicator(graphics);
             SmartAim.draw(graphics);
             ShieldStatus.draw(graphics, palette);
         }
@@ -71,6 +75,11 @@ public final class VisualHud {
         if (HudPlacement.show(COOLDOWN_HUD)) CooldownHud.draw(graphics,palette);
         if (HudPlacement.show(BUFF_TRACKER)) BuffTrackerHud.draw(graphics,palette);
         if (HudPlacement.show(FRIENDS_LIST)) FriendsListHud.draw(graphics,palette);
+        if (HudPlacement.show(BETTER_NEAR)) {
+            long radar = PerformanceAnalyzer.start();
+            BetterNearHud.draw(graphics, palette);
+            PerformanceAnalyzer.end(Part.BetterNear, radar);
+        }
         if (HudPlacement.show(CLIENT_LIST)) ClientListHud.draw(graphics,palette);
         if (HudPlacement.show(SESSION_STATS)) SessionStatsHud.draw(graphics,palette);
         if (HudPlacement.show(KRYPTON_OPTIMIZATION)) KryptonHud.draw(graphics,palette);
@@ -106,6 +115,11 @@ public final class VisualHud {
         }
         if (HudPlacement.show(ARMOR_HUD)) ArmorHud.draw(graphics, palette);
         HudPanels.finish(graphics);
+        if (!HudPlacement.preview() && config.active(AGENTS)) {
+            long agents = PerformanceAnalyzer.start();
+            HudAgents.draw(graphics);
+            PerformanceAnalyzer.end(Part.Agents, agents);
+        }
     }
 
     private static List<ModuleChip> modules(GuiGraphicsExtractor graphics) {
@@ -141,7 +155,9 @@ public final class VisualHud {
         float inverse = 1f / client.getWindow().getGuiScale();
         graphics.pose().pushMatrix(); graphics.pose().scale(inverse, inverse);
         float x = graphics.guiWidth() / inverse / 2, y = graphics.guiHeight() / inverse / 2;
-        CrosshairPainter.draw(graphics, x, y, client.player.getAttackStrengthScale(0), 1);
+        long crosshair = PerformanceAnalyzer.start();
+        DynamicCrosshair.draw(graphics, x, y, client.player);
+        PerformanceAnalyzer.end(Part.Crosshair, crosshair);
         graphics.pose().popMatrix();
     }
 }

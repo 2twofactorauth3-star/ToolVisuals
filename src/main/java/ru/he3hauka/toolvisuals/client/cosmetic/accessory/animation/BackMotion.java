@@ -13,6 +13,7 @@ public enum BackMotion {
     DRAGONFLY(.21,.13,1.2,.8),
     MECHANICAL(.075,.10,.38,.65),
     ORBITAL(.012,.02,.22,.18),
+    HOLOGRAM(.14,.20,.63,.76),
     SWORDS(.012,.04,.45,.16);
 
     public final double amplitude,rest,frequency,flexibility;
@@ -31,6 +32,7 @@ public enum BackMotion {
             case PHOENIX->PHOENIX;
             case DRAGON->DRAGON;
             case DRAGONFLY->DRAGONFLY;
+            case HOLOGRAM -> HOLOGRAM;
             case MECHANICAL->MECHANICAL;
             case ORBITAL->ORBITAL;
             case AURORA -> BUTTERFLY;

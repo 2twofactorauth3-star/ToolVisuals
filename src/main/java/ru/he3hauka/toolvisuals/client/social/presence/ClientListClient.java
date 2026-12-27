@@ -16,7 +16,11 @@ import ru.he3hauka.toolvisuals.client.social.presence.ui.ClientBrowserScreen;
 import ru.he3hauka.toolvisuals.client.social.profile.PlayerCardScreen;
 import ru.he3hauka.toolvisuals.network.presence.*;
 
+import ru.he3hauka.toolvisuals.client.replay.playback.ReplayScope;
+
+import static ru.he3hauka.toolvisuals.client.module.VisualModule.CLIENT_BADGE;
 import static ru.he3hauka.toolvisuals.client.module.VisualModule.CLIENT_LIST;
+import static ru.he3hauka.toolvisuals.client.module.VisualSetting.BADGE_TAB;
 import static ru.he3hauka.toolvisuals.client.module.VisualSetting.CLIENT_LIST_SELF;
 
 public final class ClientListClient {
@@ -34,7 +38,7 @@ public final class ClientListClient {
     private static boolean cachedIncludeSelf;
     private static List<PresenceRows.Entry> entries=List.of();
 
-    private ClientListClient(){}
+    private static Set<UUID> tabPlayers = Set.of();
     public static void initialize(){
         PayloadTypeRegistry.serverboundPlay().register(PresencePayload.Request.TYPE,PresencePayload.Request.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(PresencePayload.State.TYPE,PresencePayload.State.CODEC);
@@ -47,6 +51,7 @@ public final class ClientListClient {
     }
 
     private static void reset(){
+        updateTab(Set.of());
         connection=world=player=null;server=null;epoch=0;lastRequest=Long.MIN_VALUE;subscribed=false;
         lastNearby=Long.MIN_VALUE;nearby=Set.of();
         REPLICA.scope(null,0);cachedPlayers=null;cachedNames=null;cachedSelf=null;entries=List.of();
@@ -63,7 +68,30 @@ public final class ClientListClient {
     }
 
     private static boolean supported(){return Minecraft.getInstance().getConnection()!=null&&ClientPlayNetworking.canSend(PresencePayload.Request.TYPE);}
-    private static boolean wanted(Minecraft client){return ToolVisualsClient.CONFIG.active(CLIENT_LIST)||client.gui.screen() instanceof ClientBrowserScreen||client.gui.screen() instanceof PlayerCardScreen;}
+    private static boolean tabEnabled() {
+        var config = ToolVisualsClient.CONFIG;
+        return config.active(CLIENT_BADGE) && config.flag(BADGE_TAB) && !ReplayScope.active();
+    }
+
+    private static boolean wanted(Minecraft client) {
+        return tabEnabled() || ToolVisualsClient.CONFIG.active(CLIENT_LIST)
+                || client.gui.screen() instanceof ClientBrowserScreen || client.gui.screen() instanceof PlayerCardScreen;
+    }
+
+    private static void updateTab(Set<UUID> players) {
+        if (tabPlayers.equals(players)) return;
+        tabPlayers = Set.copyOf(players);
+        PlayerRoster.presentationChanged();
+    }
+
+    public static boolean tabBadge(UUID id) {
+        var client = Minecraft.getInstance();
+        if (client.player == null || !tabEnabled()) return false;
+        if (id.equals(client.player.getUUID())) return true;
+        return client.getConnection() == connection && client.level == world && client.player == player
+                && tabPlayers.contains(id);
+    }
+
     public static Source source(){return supported()?(REPLICA.ready()&&PlaybackClient.available()?Source.SERVER:Source.SYNCING):Source.NEARBY;}
 
     private static void tick(Minecraft client){
@@ -71,13 +99,16 @@ public final class ClientListClient {
         if(client.player==null||client.level==null)return;
         long now=System.nanoTime();REPLICA.expire(now);
         boolean enabled=wanted(client);
+        if (!tabEnabled()) updateTab(Set.of());
         if(!enabled){
             if(subscribed&&supported())ClientPlayNetworking.send(new PresencePayload.Request(PresenceWire.Subscription.OFF));
             subscribed=false;lastRequest=Long.MIN_VALUE;lastNearby=Long.MIN_VALUE;nearby=Set.of();
             REPLICA.scope(null,0);cachedPlayers=null;entries=List.of();return;
         }
-        if (source() != Source.SERVER) refreshNearby(client, now);
         REPLICA.scope(server,epoch);
+        boolean roster = source() == Source.SERVER;
+        if (!roster) refreshNearby(client, now);
+        if (tabEnabled()) updateTab(roster ? REPLICA.players() : nearby);
         if(!supported()||!PlaybackClient.available())return;
         long interval=REPLICA.ready()?30_000_000_000L:2_000_000_000L;
         if(lastRequest==Long.MIN_VALUE||now-lastRequest>=interval){
@@ -90,6 +121,7 @@ public final class ClientListClient {
         if (lastNearby != Long.MIN_VALUE && now - lastNearby < 1_000_000_000L) return;
         lastNearby = now;
         var players = new HashSet<>(SocialClient.badges());
+        players.addAll(NearbyClients.visible(client));
         if (PublicCosmetics.supported(client)) {
             var listed = PlayerRoster.listedOnline(client);
             for (var player : client.level.players()) {
@@ -100,7 +132,6 @@ public final class ClientListClient {
                 else if (Boolean.FALSE.equals(badge)) players.remove(id);
             }
         }
-        players.addAll(NearbyClients.visible(client));
         if (!players.equals(nearby)) nearby = Set.copyOf(players);
     }
 

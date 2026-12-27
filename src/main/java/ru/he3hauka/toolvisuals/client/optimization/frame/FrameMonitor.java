@@ -1,6 +1,11 @@
 package ru.he3hauka.toolvisuals.client.optimization.frame;
 
 import net.minecraft.client.Minecraft;
+import ru.he3hauka.toolvisuals.client.hud.near.SmartRadar;
+import ru.he3hauka.toolvisuals.client.optimization.MassPvp;
+import ru.he3hauka.toolvisuals.client.optimization.AnimationPreload;
+import ru.he3hauka.toolvisuals.client.optimization.diagnostics.PerformanceAnalyzer;
+import ru.he3hauka.toolvisuals.client.optimization.diagnostics.PerformanceAnalyzer.Part;
 import net.minecraft.client.Options;
 import ru.he3hauka.toolvisuals.client.ToolVisualsClient;
 import ru.he3hauka.toolvisuals.client.optimization.diagnostics.Diagnostics;
@@ -18,7 +23,6 @@ public final class FrameMonitor {
     private static volatile int detail;
     private static Object world;
 
-    private FrameMonitor(){}
 
     public static int detail(){return detail;}
 
@@ -26,6 +30,7 @@ public final class FrameMonitor {
         long now=System.nanoTime();
         long interval=previous==0?0:now-previous;
         previous=now;
+        PerformanceAnalyzer.begin(Minecraft.getInstance(), now, interval);
         renderStarted=Diagnostics.start(Diagnostics.Section.RENDER);
         updateQuality(Minecraft.getInstance(),now,interval);
         TextureUploads.drain();
@@ -64,8 +69,19 @@ public final class FrameMonitor {
 
     public static void beginTick(Minecraft client){
         tickStarted=Diagnostics.start(Diagnostics.Section.CLIENT_TICK);
+        SmartRadar.beginTick();
         NearbyEntities.beginTick(client);
     }
 
-    public static void endTick(Minecraft client){Diagnostics.end(Diagnostics.Section.CLIENT_TICK,tickStarted);}
+    public static void endTick(Minecraft client) {
+        long start = PerformanceAnalyzer.start();
+        MassPvp.tick(client);
+        PerformanceAnalyzer.end(Part.MassPvP, start);
+        if (AnimationPreload.pending()) {
+            start = PerformanceAnalyzer.start();
+            AnimationPreload.tick(client);
+            PerformanceAnalyzer.end(Part.AnimationPreload, start);
+        }
+        Diagnostics.end(Diagnostics.Section.CLIENT_TICK, tickStarted);
+    }
 }

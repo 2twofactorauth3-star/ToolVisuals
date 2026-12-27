@@ -13,10 +13,18 @@ import static ru.he3hauka.toolvisuals.client.module.VisualSetting.*;
 
 public final class Optimizations {
     private static final VisualSetting[] FEATURES = {OPT_PREPARED_TEXT,OPT_UI_METRICS,OPT_PARTICLE_LIGHT,OPT_PARTICLE_FLUID,
+            OPT_ENTITY_LOD, OPT_SMART_GLINT, OPT_SMART_HUD,
+            OPT_SMART_BLUR, OPT_SMART_RADAR, OPT_ARMOR_LOD, OPT_SMART_SHADOWS,
+            OPT_MASS_PVP, OPT_ANIMATION_PRELOAD, OPT_PERFORMANCE_ANALYZER,
             OPT_FAST_VISUALS,OPT_FAST_HUD,OPT_ENTITY_CULLING,OPT_BLOCK_ENTITY_CULLING,OPT_EFFECT_BUDGET,
             OPT_HIDDEN_FACES,OPT_STATIC_BLOCK_ENTITIES,OPT_CHUNK_BUDGET};
-    private static volatile EnumSet<VisualSetting> enabled = EnumSet.copyOf(List.of(FEATURES));
-    private Optimizations() {}
+    private static volatile EnumSet<VisualSetting> enabled = defaults();
+
+    private static EnumSet<VisualSetting> defaults() {
+        var result = EnumSet.copyOf(List.of(FEATURES));
+        result.remove(OPT_PERFORMANCE_ANALYZER);
+        return result;
+    }
     public static boolean enabled(VisualSetting feature) { return enabled.contains(feature); }
     public static void update(ClientConfig config) {
         NetworkOptimizations.update(config);

@@ -5,8 +5,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public final class DiagnosticHud {
-    private DiagnosticHud(){}
     public static void draw(GuiGraphicsExtractor graphics){
+        PerformanceAnalyzer.draw(graphics);
         var client=Minecraft.getInstance();
         if(!Diagnostics.active()||!client.gui.hud.getDebugOverlay().showDebugScreen())return;
         var sample=Diagnostics.view();int width=Math.min(240,client.getWindow().getGuiScaledWidth()-16),x=8,y=client.getWindow().getGuiScaledHeight()-70;
