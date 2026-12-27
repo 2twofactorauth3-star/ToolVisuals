@@ -20,9 +20,21 @@ public final class ModuleSearch {
     }
     private static Document document(VisualModule module) {
         var terms=new ArrayList<Term>();add(terms,module.title,120);add(terms,module.id,110);add(terms,aliases(module),105);
+        for (String alias : aliases(module).split(" ")) {
+            if (!alias.isBlank()) add(terms, alias, 105);
+        }
         for(var language:UiLanguage.values()) {
             add(terms,UiI18n.text(language,"toolvisuals.module."+module.id),50);
-            for(var setting:VisualSetting.values())if(setting.module==module)add(terms,UiI18n.text(language,"toolvisuals.setting."+setting.id),35);
+            for (var setting : VisualSetting.values()) {
+                if (setting.module != module) continue;
+                add(terms, UiI18n.text(language, "toolvisuals.setting." + setting.id), 35);
+                for (String choice : setting.choices) {
+                    String key = VisualSetting.choiceKey(choice);
+                    String label = UiI18n.text(language, key);
+                    if (!key.equals(label)) add(terms, label, 70);
+                    if (language == UiLanguage.ENGLISH && !choice.equalsIgnoreCase(label)) add(terms, choice, 70);
+                }
+            }
             if(module==VisualModule.NO_RENDER)for(var option:RenderOption.values())add(terms,UiI18n.text(language,"toolvisuals.option."+option.id),30);
         }
         var words=new HashSet<String>();for(var term:terms)words.addAll(List.of(term.text.split(" ")));

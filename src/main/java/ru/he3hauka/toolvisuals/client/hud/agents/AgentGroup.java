@@ -83,10 +83,34 @@ final class AgentGroup {
                 }
                 seats++;
             }
+        }
+        for (int agent = 0; agent < count; agent++) {
+            if (assigned[agent] == 0) transferSpareLane(agent);
+        }
+        for (var entry : panels.entrySet()) {
+            Bounds b = entry.getValue();
+            int[] slots = owners.get(entry.getKey());
+            int seats = 0;
+            while (seats < count && slots[seats] >= 0) seats++;
             if (seats == 0) continue;
             float width = b.width / seats;
             for (int i = 0; i < seats; i++) {
                 lanes[slots[i]].put(entry.getKey(), new Bounds(b.x + i * width, b.y, width, b.height));
+            }
+        }
+    }
+
+    private void transferSpareLane(int agent) {
+        for (var entry : owners.entrySet()) {
+            var slots = entry.getValue();
+            for (int index = 0; index < members; index++) {
+                int donor = slots[index];
+                if (donor < 0 || assigned[donor] < 2) continue;
+                if (routes[donor].support() == entry.getKey()) continue;
+                slots[index] = agent;
+                assigned[donor]--;
+                assigned[agent]++;
+                return;
             }
         }
     }

@@ -1404,7 +1404,7 @@
   "toolvisuals.emotes.group.mood": "Настроение",
   "toolvisuals.emotes.group.tricks": "Трюки",
   "toolvisuals.setting.badge_tab": "Показывать в TAB",
-  "toolvisuals.module.agents": "До четырёх агентов на панелях HUD. Выберите первого, остальные идут по порядку.",
+  "toolvisuals.module.agents": "Выберите первого. Остальные по порядку.",
   "toolvisuals.module.kill_effects": "Анимация и звук при убийстве игрока",
   "toolvisuals.module.better_rain": "Капли дождя, брызги и круги на воде",
   "toolvisuals.menu_appearance.glass": "GlassUI · %s",

@@ -1404,7 +1404,7 @@
   "toolvisuals.emotes.group.mood": "Mood",
   "toolvisuals.emotes.group.tricks": "Tricks",
   "toolvisuals.setting.badge_tab": "Show in TAB",
-  "toolvisuals.module.agents": "Up to four HUD agents. Pick the first one, the others follow in list order.",
+  "toolvisuals.module.agents": "Pick the first. Others follow in list order.",
   "toolvisuals.module.kill_effects": "Animation and sound when you defeat a player",
   "toolvisuals.module.better_rain": "Raindrops, splashes and ripples on water",
   "toolvisuals.menu_appearance.glass": "GlassUI · %s",

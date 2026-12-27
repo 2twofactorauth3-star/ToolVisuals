@@ -180,11 +180,19 @@ public enum VisualSetting {
         if (!Double.isFinite(value)) return initial;
         return Math.clamp(min + Math.round((Math.clamp(value, min, max) - min) / step) * step, min, max);
     }
+    public double sliderPosition(double stored) {
+        return max == min ? 0 : (sanitize(stored) - min) / (max - min);
+    }
+
     public Component label() { return UiI18n.tr("toolvisuals.setting." + id); }
+    public static String choiceKey(String choice) {
+        return "toolvisuals.choice." + choice.toLowerCase(Locale.ROOT).replace(' ', '_');
+    }
+
     public Component formatted(double value) {
         if (kind == Kind.BOOLEAN) return UiI18n.tr(value > .5 ? "toolvisuals.ui.on" : "toolvisuals.ui.off");
         if (this == AGENT_SKIN) return AgentSkin.at((int)sanitize(value)).label();
-        if (kind == Kind.CHOICE) return UiI18n.tr("toolvisuals.choice." + choices[(int)sanitize(value)].toLowerCase(Locale.ROOT).replace(' ', '_'));
+        if (kind == Kind.CHOICE) return UiI18n.tr(choiceKey(choices[(int)sanitize(value)]));
         if (this == FOG_DISTANCE && value == 0) return UiI18n.tr("toolvisuals.choice.server");
         return Component.literal(step >= 1 ? String.valueOf((int)value) : String.format(Locale.ROOT, "%.2f", value));
     }
